@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import ProductCard from "@/components/product-card";
 import Pagination, { paginationParams } from "@/components/pagination";
 
-const ITEMS_PER_PAGE = 12;
+const ITEMS_PER_PAGE = 30;
 
 async function getCategoryBySlug(slug: string) {
   const result = await db
@@ -84,7 +84,7 @@ export default async function CategoryPage({
         <p className="text-muted-foreground">Bu kategoride ürün bulunamadı.</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             {products.map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}

@@ -1,56 +1,131 @@
+"use client";
+
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { Product } from "@/db/schema";
+import { Button } from "@/components/ui/button";
+import {
+  formatPrice,
+  getCartQuantity,
+  addToCartWithFeedback,
+  changeCartQuantityWithFeedback,
+  setCartQuantityWithFeedback,
+} from "@/lib/cart";
 
 interface ProductCardProps {
   product: Product;
 }
 
-function formatPrice(price: string | null): string {
-  if (!price) return "₺0,00";
-  const numPrice = parseFloat(price);
-  return new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(numPrice);
-}
-
 export default function ProductCard({ product }: ProductCardProps) {
+  const productId = product.id ?? "";
+  const [quantity, setQuantity] = useState(0);
+  const hasValidId = Boolean(productId);
+
+  useEffect(() => {
+    setQuantity(getCartQuantity(productId));
+  }, [productId]);
+
+  useEffect(() => {
+    const onCartUpdate = () => setQuantity(getCartQuantity(productId));
+    window.addEventListener("cart-updated", onCartUpdate);
+    return () => window.removeEventListener("cart-updated", onCartUpdate);
+  }, [productId]);
+
+  const handleAdd = () => {
+    if (!hasValidId) return;
+    const next = addToCartWithFeedback(productId, 1, product.name);
+    setQuantity(next);
+  };
+
+  const handleChangeQty = (delta: number) => {
+    if (!hasValidId) return;
+    const next = changeCartQuantityWithFeedback(productId, delta, product.name);
+    setQuantity(next);
+  };
+
+  const handleBlurQuantity = () => {
+    const q = Math.max(0, Math.floor(quantity));
+    setQuantity(q);
+    if (!hasValidId) return;
+    setCartQuantityWithFeedback(productId, q, product.name);
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow overflow-hidden">
-      <div className="aspect-square relative bg-gray-100">
-        {product.image ? (
-          <Image
-            src={product.image}
-            alt={product.name}
-            fill
-            className="object-cover"
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-gray-400">
-            <svg
-              className="w-16 h-16"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
-              />
-            </svg>
-          </div>
-        )}
+    <div className="bg-card rounded-lg border border-border overflow-hidden flex flex-col">
+      <div className="relative w-full aspect-square border-b border-border rounded-t-lg overflow-hidden bg-muted/30 flex items-center justify-center p-2">
+        <Image
+          src={product.image ?? "/placeholder.svg"}
+          alt={product.name}
+          fill
+          className="object-contain"
+          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+        />
       </div>
-      <div className="p-4">
-        <h3 className="font-semibold text-lg mb-2">{product.name}</h3>
-        <p className="text-xl font-bold text-primary">
-          {formatPrice(product.price)}
-        </p>
+      <div className="p-3 flex flex-col gap-2 flex-1 min-h-0">
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-lg font-bold text-primary">
+            {formatPrice(product.price)}
+          </p>
+          <h3 className=" text-sm leading-tight text-card-foreground text-left">
+            {product.name}
+          </h3>
+        </div>
+        <div className="w-full mt-auto pt-4">
+          {quantity === 0 ? (
+            <Button
+              onClick={handleAdd}
+              className="w-full h-7"
+              size="sm"
+              variant="outline"
+              disabled={!hasValidId}
+            >
+              Sepete Ekle
+            </Button>
+          ) : (
+            <div className="flex items-center gap-2 w-full min-w-0">
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => handleChangeQty(-1)}
+                aria-label="Azalt"
+              >
+                −
+              </Button>
+              <input
+                type="number"
+                min={0}
+                value={quantity}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "") {
+                    setQuantity(0);
+                    return;
+                  }
+                  const n = parseInt(v, 10);
+                  if (!Number.isNaN(n) && n >= 0) setQuantity(n);
+                }}
+                onBlur={handleBlurQuantity}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                }}
+                className="h-7 flex-1 min-w-0 text-center text-sm font-medium tabular-nums border border-input rounded-md bg-background px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                aria-label="Adet"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="h-7 w-7 shrink-0"
+                onClick={() => handleChangeQty(1)}
+                aria-label="Artır"
+              >
+                +
+              </Button>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
+import { CartButton, CartDrawer } from "@/components/cart";
 
 export default function Header() {
   return (
@@ -32,15 +32,11 @@ export default function Header() {
                 İletişim
               </Button>
             </a>
-            <Link href="/sepet">
-              <Button size="sm">
-                <ShoppingCart className="h-5 w-5" />
-                Sepet
-              </Button>
-            </Link>
+            <CartButton />
           </div>
         </div>
       </div>
+      <CartDrawer />
     </header>
   );
 }
