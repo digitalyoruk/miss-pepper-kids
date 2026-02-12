@@ -220,92 +220,98 @@ export function CartDrawer() {
               </form>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-              {cartEntries.length === 0 ? (
-                <p className="text-muted-foreground py-8 text-center text-sm">
-                  Sepetiniz boş.
-                </p>
-              ) : (
-                <>
-                  <ul className="space-y-4">
-                    {cartEntries.map(([productId, qty]) => {
-                      const product = productMap.get(productId);
-                      if (!product) return null;
-                      return (
-                        <li
-                          key={productId}
-                          className="flex gap-3 rounded-lg border border-border p-3"
-                        >
-                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
-                            <Image
-                              src={product.image ?? "/placeholder.svg"}
-                              alt={product.name}
-                              fill
-                              className="object-contain"
-                              sizes="64px"
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium">
-                              {product.name}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatPrice(product.price)}
-                            </p>
-                            <div className="mt-2 flex items-center gap-1">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleQuantity(productId, -1)}
-                                aria-label="Azalt"
-                              >
-                                <Minus className="h-3.5 w-3.5" />
-                              </Button>
-                              <span className="min-w-6 text-center text-sm tabular-nums">
-                                {qty}
-                              </span>
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="icon"
-                                className="h-7 w-7"
-                                onClick={() => handleQuantity(productId, 1)}
-                                aria-label="Artır"
-                              >
-                                <Plus className="h-3.5 w-3.5" />
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                className="ml-1 h-7 w-7 text-destructive hover:text-destructive"
-                                onClick={() => handleRemove(productId)}
-                                aria-label="Kaldır"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </Button>
+            <>
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                {cartEntries.length === 0 ? (
+                  <p className="text-muted-foreground py-8 text-center text-sm">
+                    Sepetiniz boş.
+                  </p>
+                ) : (
+                  <>
+                    <ul className="space-y-4">
+                      {cartEntries.map(([productId, qty]) => {
+                        const product = productMap.get(productId);
+                        if (!product) return null;
+                        return (
+                          <li
+                            key={productId}
+                            className="flex gap-3 rounded-lg border border-border p-3"
+                          >
+                            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
+                              <Image
+                                src={product.image ?? "/placeholder.svg"}
+                                alt={product.name}
+                                fill
+                                className="object-contain"
+                                sizes="64px"
+                              />
                             </div>
-                          </div>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    onClick={handleClearAll}
-                  >
-                    Sepeti temizle
-                  </Button>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium">
+                                {product.name}
+                              </p>
+                              <p className="text-sm text-muted-foreground">
+                                {formatPrice(product.price)}
+                              </p>
+                              <div className="mt-2 flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => handleQuantity(productId, -1)}
+                                  aria-label="Azalt"
+                                >
+                                  <Minus className="h-3.5 w-3.5" />
+                                </Button>
+                                <span className="min-w-6 text-center text-sm tabular-nums">
+                                  {qty}
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="icon"
+                                  className="h-7 w-7"
+                                  onClick={() => handleQuantity(productId, 1)}
+                                  aria-label="Artır"
+                                >
+                                  <Plus className="h-3.5 w-3.5" />
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  className="ml-1 h-7 w-7 text-destructive hover:text-destructive"
+                                  onClick={() => handleRemove(productId)}
+                                  aria-label="Kaldır"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </Button>
+                              </div>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="w-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      onClick={handleClearAll}
+                    >
+                      Sepeti temizle
+                    </Button>
+                  </>
+                )}
+              </div>
+              {cartEntries.length > 0 && (
+                <div className="shrink-0 border-t border-border bg-background p-4">
                   <Button className="w-full" onClick={handleSiparisVerClick}>
                     Sipariş Ver
                   </Button>
-                </>
+                </div>
               )}
-            </div>
+            </>
           )}
         </div>
       </div>
