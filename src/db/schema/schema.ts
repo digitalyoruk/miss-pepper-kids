@@ -46,6 +46,21 @@ export const order = pgTable("order", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
+// ============================================
+// ORDER ITEMS TABLE (snapshot of cart at order time)
+// ============================================
+export const orderItem = pgTable("order_item", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  orderId: uuid("order_id")
+    .notNull()
+    .references(() => order.id, { onDelete: "cascade" }),
+  productId: uuid("product_id").references(() => product.id),
+  name: text("name").notNull(),
+  price: numeric("price").notNull(),
+  image: text("image"),
+  quantity: numeric("quantity").notNull(),
+});
+
 // Export types
 export type Category = typeof category.$inferSelect;
 export type NewCategory = typeof category.$inferInsert;
@@ -53,3 +68,5 @@ export type Product = typeof product.$inferSelect;
 export type NewProduct = typeof product.$inferInsert;
 export type Order = typeof order.$inferSelect;
 export type NewOrder = typeof order.$inferInsert;
+export type OrderItem = typeof orderItem.$inferSelect;
+export type NewOrderItem = typeof orderItem.$inferInsert;

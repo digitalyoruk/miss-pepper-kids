@@ -29,6 +29,13 @@ export type OrderEmailLineItem = {
   name: string;
   quantity: number;
   price: string;
+  image?: string | null;
+};
+
+export type OrderEmailTotals = {
+  totalProductCount: number;
+  totalQuantity: number;
+  totalFormatted: string;
 };
 
 export type OrderEmailPayload = {
@@ -38,6 +45,7 @@ export type OrderEmailPayload = {
   email: string | null;
   note: string | null;
   lineItems: OrderEmailLineItem[];
+  totals: OrderEmailTotals;
 };
 
 /**
@@ -66,6 +74,7 @@ export async function sendOrderEmails(payload: OrderEmailPayload): Promise<void>
         email: payload.email,
         note: payload.note,
         lineItems: payload.lineItems,
+        totals: payload.totals,
         viewOrderUrl,
       }),
     });
@@ -82,6 +91,8 @@ export async function sendOrderEmails(payload: OrderEmailPayload): Promise<void>
           name: payload.name,
           referenceNumber: payload.referenceNumber,
           viewOrderUrl,
+          lineItems: payload.lineItems,
+          totals: payload.totals,
         }),
       });
       if (customerError) {
