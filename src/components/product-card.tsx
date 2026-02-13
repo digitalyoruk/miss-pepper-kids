@@ -18,7 +18,9 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [quantity, setQuantity] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const hasValidId = Boolean(productId);
+  const [imgError, setImgError] = useState(false);
   const imageSrc = product.image ?? "/placeholder.svg";
+  const displaySrc = imgError ? "/placeholder.svg" : imageSrc;
 
   useEffect(() => {
     setQuantity(getCartQuantity(productId));
@@ -45,18 +47,19 @@ export default function ProductCard({ product }: ProductCardProps) {
         aria-label={`${product.name} büyüt`}
       >
         <Image
-          src={imageSrc}
+          src={displaySrc}
           alt={product.name}
           fill
           className="object-contain"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+          onError={() => setImgError(true)}
         />
       </button>
 
       <Lightbox
         open={lightboxOpen}
         close={() => setLightboxOpen(false)}
-        slides={[{ src: imageSrc, alt: product.name }]}
+        slides={[{ src: displaySrc, alt: product.name }]}
         carousel={{ finite: true }}
         render={{
           buttonPrev: () => null,

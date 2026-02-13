@@ -98,6 +98,7 @@ export function UrunlerContent({
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductListItem | null>(null);
+  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set());
   const [deleteConfirmProduct, setDeleteConfirmProduct] =
     useState<ProductListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -253,11 +254,18 @@ export function UrunlerContent({
                         <td className="p-3">
                           <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
                             <Image
-                              src={prod.image ?? "/placeholder.svg"}
+                              src={
+                                failedImageIds.has(prod.id)
+                                  ? "/placeholder.svg"
+                                  : prod.image ?? "/placeholder.svg"
+                              }
                               alt=""
                               fill
                               className="object-cover"
                               unoptimized
+                              onError={() =>
+                                setFailedImageIds((prev) => new Set(prev).add(prod.id))
+                              }
                             />
                           </div>
                         </td>

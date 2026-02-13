@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import { useState, useCallback } from "react";
 
 interface CategoryCardProps {
   id: string;
@@ -29,6 +32,16 @@ export default function CategoryCard({
   const displayImages = [...withUrl, ...withoutUrl].slice(0, 4);
   const imagesToShow = displayImages.length > 0 ? displayImages : [PLACEHOLDER];
 
+  const [failedIndices, setFailedIndices] = useState<Set<number>>(new Set());
+  const handleImageError = useCallback((idx: number) => {
+    setFailedIndices((prev) => new Set(prev).add(idx));
+  }, []);
+
+  const getImageSrc = (img: string, idx: number) => {
+    if (failedIndices.has(idx)) return PLACEHOLDER;
+    return hasValidImageUrl(img) ? img : PLACEHOLDER;
+  };
+
   return (
     <Link
       href={`/${slug}`}
@@ -52,11 +65,12 @@ export default function CategoryCard({
                 className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0"
               >
                 <Image
-                  src={hasValidImageUrl(img) ? img : PLACEHOLDER}
+                  src={getImageSrc(img, idx)}
                   alt={`${name} ürün ${idx + 1}`}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 56px, 80px"
+                  onError={() => handleImageError(idx)}
                 />
               </div>
             ))}
