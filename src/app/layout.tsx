@@ -31,7 +31,7 @@ export default function RootLayout({
       >
         <NuqsAdapter>
           {children}
-          <Toaster position="bottom-center" richColors closeButton />
+          <Toaster position="bottom-center" richColors closeButton mobileOffset={80} />
         </NuqsAdapter>
       </body>
     </html>

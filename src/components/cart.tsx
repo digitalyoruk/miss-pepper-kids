@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { Button } from "@/components/ui/button";
@@ -10,12 +10,12 @@ import {
   getCart,
   getOrderForm,
   setOrderForm,
-  setCartQuantity,
   clearCart as clearCartStorage,
 } from "@/lib/cart";
 import { getProductsByIds } from "@/lib/actions/products";
 import type { Product } from "@/db/schema";
-import { ShoppingCart, X, Minus, Plus, Trash2, ArrowLeft } from "lucide-react";
+import { QuantityAdjuster } from "@/components/quantity-adjuster";
+import { ShoppingCart, X, ArrowLeft } from "lucide-react";
 
 const CART_PARAM = "cart";
 const OPEN_VALUE = "open";
@@ -89,30 +89,28 @@ export function CartDrawer() {
     return () => window.removeEventListener("cart-updated", refreshCart);
   }, [refreshCart]);
 
+  // Only refetch when the set of product IDs in the cart changes, not on quantity-only changes
+  const cartProductIds = useMemo(
+    () =>
+      Object.keys(cart)
+        .filter((id) => cart[id] > 0)
+        .sort()
+        .join(","),
+    [cart]
+  );
+
   useEffect(() => {
-    const ids = Object.keys(cart);
-    if (ids.length === 0) {
+    if (!cartProductIds) {
       setProducts([]);
       return;
     }
+    const ids = cartProductIds.split(",");
     getProductsByIds(ids).then(setProducts);
-  }, [cart]);
+  }, [cartProductIds]);
 
   const isOpen = cartOpen === OPEN_VALUE;
   const cartEntries = Object.entries(cart).filter(([, qty]) => qty > 0);
   const productMap = new Map(products.map((p) => [p.id, p]));
-
-  const handleQuantity = (productId: string, delta: number) => {
-    const current = cart[productId] ?? 0;
-    const next = Math.max(0, current + delta);
-    setCartQuantity(productId, next);
-    refreshCart();
-  };
-
-  const handleRemove = (productId: string) => {
-    setCartQuantity(productId, 0);
-    refreshCart();
-  };
 
   const handleClearAll = () => {
     clearCartStorage();
@@ -167,7 +165,7 @@ export function CartDrawer() {
                 onClick={() => setShowOrderForm(false)}
               >
                 <ArrowLeft className="h-4 w-4 mr-1" />
-                Geri
+                Ürünlere dön
               </Button>
               <form
                 className="flex flex-col gap-3 flex-1"
@@ -253,40 +251,13 @@ export function CartDrawer() {
                               <p className="text-sm text-muted-foreground">
                                 {formatPrice(product.price)}
                               </p>
-                              <div className="mt-2 flex items-center gap-1">
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon"
-                                  className="h-7 w-7"
-                                  onClick={() => handleQuantity(productId, -1)}
-                                  aria-label="Azalt"
-                                >
-                                  <Minus className="h-3.5 w-3.5" />
-                                </Button>
-                                <span className="min-w-6 text-center text-sm tabular-nums">
-                                  {qty}
-                                </span>
-                                <Button
-                                  type="button"
-                                  variant="outline"
-                                  size="icon"
-                                  className="h-7 w-7"
-                                  onClick={() => handleQuantity(productId, 1)}
-                                  aria-label="Artır"
-                                >
-                                  <Plus className="h-3.5 w-3.5" />
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  className="ml-1 h-7 w-7 text-destructive hover:text-destructive"
-                                  onClick={() => handleRemove(productId)}
-                                  aria-label="Kaldır"
-                                >
-                                  <Trash2 className="h-3.5 w-3.5" />
-                                </Button>
+                              <div className="mt-2">
+                                <QuantityAdjuster
+                                  productId={productId}
+                                  productName={product.name}
+                                  quantity={qty}
+                                  showRemoveButton
+                                />
                               </div>
                             </div>
                           </li>
