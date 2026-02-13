@@ -34,7 +34,7 @@ export default function Banner() {
                 </span>
               </p>
               <p className="max-w-md text-base leading-relaxed text-slate-400 sm:text-lg">
-                20.000₺ ve üzeri EFT-Havale ücretsiz, ambar kargo avantajı.
+                20.000₺ ve üzeri EFT-Havalelerde ücretsiz ambar ve kargo avantajı.
               </p>
             </div>
           </div>

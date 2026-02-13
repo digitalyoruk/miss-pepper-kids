@@ -10,7 +10,7 @@ export default function SearchBar() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form action="/arama" method="GET" className="flex-1 w-80">
+    <form action="/arama" method="GET" className="w-full min-w-0 md:max-w-[18rem]">
       <div
         className={cn(
           "relative flex w-full items-center rounded-md border border-input bg-background text-base ring-offset-background",
