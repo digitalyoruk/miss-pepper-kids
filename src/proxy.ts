@@ -35,10 +35,10 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Protect dashboard routes (except login page)
-  if (request.nextUrl.pathname.startsWith("/panel") && !request.nextUrl.pathname.startsWith("/panel/login")) {
+  if (request.nextUrl.pathname.startsWith("/panel") && !request.nextUrl.pathname.startsWith("/panel/giris")) {
     if (!user) {
       const url = request.nextUrl.clone();
-      url.pathname = "/panel/login";
+      url.pathname = "/panel/giris";
       return NextResponse.redirect(url);
     }
   }
