@@ -161,6 +161,8 @@ export function CartDrawer() {
     if (result.success) {
       clearCartStorage();
       refreshCart();
+      setFormValues((prev) => ({ ...prev, siparisNotu: "" }));
+      setOrderForm({ siparisNotu: "" });
       setCartOpen(null);
       // Full navigation so redirect is not overridden by nuqs URL update
       window.location.href = "/siparis-basarili";
@@ -338,6 +340,31 @@ export function CartDrawer() {
                     >
                       Sepeti temizle
                     </Button>
+                    <div className="rounded-lg border border-border bg-muted/50 p-3 space-y-2 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Toplam Ürün</span>
+                        <span className="font-medium">{cartEntries.length}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Toplam Adet</span>
+                        <span className="font-medium">
+                          {cartEntries.reduce((sum, [, qty]) => sum + qty, 0)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between pt-2 border-t border-border">
+                        <span className="font-medium">Toplam Fiyat</span>
+                        <span className="font-semibold">
+                          {formatPrice(
+                            String(
+                              cartEntries.reduce((sum, [id, qty]) => {
+                                const p = productMap.get(id);
+                                return sum + (p ? Number(p.price) * qty : 0);
+                              }, 0)
+                            )
+                          )}
+                        </span>
+                      </div>
+                    </div>
                   </>
                 )}
               </div>
