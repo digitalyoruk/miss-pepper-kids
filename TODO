@@ -1,0 +1,5 @@
+1) Make search turkish safe
+2) /store/slug /slug'a iletsin server side, otomatik silsin ordaki slugı, fully server side.
+3) on dh add index for product table name column 
+4) make header responsive
+5) add footer

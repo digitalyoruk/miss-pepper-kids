@@ -1,5 +1,4 @@
 import * as React from "react";
-import { parseAsInteger, createSearchParamsCache } from "nuqs/server";
 import {
   Pagination as ShadcnPagination,
   PaginationContent,
@@ -10,9 +9,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 
-export const paginationParams = createSearchParamsCache({
-  page: parseAsInteger.withDefault(1),
-});
+export { type SortValue } from "@/lib/sort";
 
 interface PaginationProps {
   currentPage: number;
@@ -22,7 +19,8 @@ interface PaginationProps {
 
 function getPageUrl(basePath: string, page: number): string {
   if (page === 1) return basePath;
-  return `${basePath}?page=${page}`;
+  const sep = basePath.includes("?") ? "&" : "?";
+  return `${basePath}${sep}page=${page}`;
 }
 
 export default function Pagination({

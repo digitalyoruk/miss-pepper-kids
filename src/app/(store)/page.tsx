@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { category, product } from "@/db/schema";
 import { sql, eq, isNull, and } from "drizzle-orm";
 import CategoryCard from "@/components/category-card";
+import Banner from "@/components/banner";
 
 interface CategoryWithImages {
   id: string;
@@ -74,11 +75,12 @@ export default async function StorePage() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-
+      <Banner />
+      <div className="mt-8">
       {categories.length === 0 ? (
         <p className="text-muted-foreground">Kategori bulunamadı.</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {categories.map((cat) => (
             <CategoryCard
               key={cat.id}
@@ -92,6 +94,7 @@ export default async function StorePage() {
           ))}
         </div>
       )}
+      </div>
     </div>
   );
 }
