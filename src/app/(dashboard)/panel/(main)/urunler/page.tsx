@@ -24,7 +24,7 @@ export default async function UrunlerPage({ searchParams }: UrunlerPageProps) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/panel/login");
+    redirect("/panel/giris");
   }
 
   const params = await searchParams;

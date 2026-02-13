@@ -9,7 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { TbArrowLeft } from "react-icons/tb";
 
-export default function LoginPage() {
+export default function GirisPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,11 +24,10 @@ export default function LoginPage() {
         data: { user },
       } = await supabase.auth.getUser();
       if (user) {
-        router.push("/panel");
-        router.refresh();
-      } else {
-        setCheckingAuth(false);
+        router.replace("/panel");
+        return;
       }
+      setCheckingAuth(false);
     };
     checkUser();
   }, [router, supabase.auth]);
@@ -46,10 +45,11 @@ export default function LoginPage() {
     if (error) {
       setError(error.message);
       setLoading(false);
-    } else {
-      router.push("/panel");
-      router.refresh();
+      return;
     }
+
+    // Full page navigation so the server receives the session cookie and doesn't redirect back to login
+    window.location.href = "/panel";
   };
 
   if (checkingAuth) {
