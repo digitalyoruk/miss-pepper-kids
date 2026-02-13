@@ -5,9 +5,9 @@ CREATE TABLE IF NOT EXISTS "product" (
 	"name" text NOT NULL,
 	"price" numeric NOT NULL,
 	"image" text,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
-	"deleted_at" timestamp
+	"created_at" timestamptz DEFAULT now() NOT NULL,
+	"updated_at" timestamptz DEFAULT now() NOT NULL,
+	"deleted_at" timestamptz
 );
 
 -- Enable Row Level Security on products table

@@ -7,9 +7,9 @@ CREATE TABLE IF NOT EXISTS "category" (
 	"slug" text NOT NULL UNIQUE,
 	"image" text,
 	"parent_id" uuid,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	"updated_at" timestamp DEFAULT now() NOT NULL,
-	"deleted_at" timestamp
+	"created_at" timestamptz DEFAULT now() NOT NULL,
+	"updated_at" timestamptz DEFAULT now() NOT NULL,
+	"deleted_at" timestamptz
 );
 
 -- Add self-referencing foreign key for parent category

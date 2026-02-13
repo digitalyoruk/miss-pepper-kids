@@ -13,9 +13,11 @@ import {
   clearCart as clearCartStorage,
 } from "@/lib/cart";
 import { getProductsByIds } from "@/lib/actions/products";
+import { createOrder } from "@/lib/actions/orders";
 import type { Product } from "@/db/schema";
 import { QuantityAdjuster } from "@/components/quantity-adjuster";
-import { ShoppingCart, X, ArrowLeft } from "lucide-react";
+import { ShoppingCart, X, ArrowLeft, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 const CART_PARAM = "cart";
 const OPEN_VALUE = "open";
@@ -68,7 +70,13 @@ export function CartDrawer() {
   const [cart, setCartState] = useState<Record<string, number>>({});
   const [products, setProducts] = useState<Product[]>([]);
   const [showOrderForm, setShowOrderForm] = useState(false);
-  const [formValues, setFormValues] = useState({ firma: "", telefon: "", siparisNotu: "" });
+  const [formValues, setFormValues] = useState({
+    firma: "",
+    telefon: "",
+    email: "",
+    siparisNotu: "",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (cartOpen === OPEN_VALUE) setFormValues(getOrderForm());
@@ -127,6 +135,41 @@ export function CartDrawer() {
     setOrderForm(next);
   };
 
+  const handleClose = () => {
+    if (!isSubmitting) setCartOpen(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const cartSnapshot = getCart();
+    const cartFiltered = Object.fromEntries(
+      Object.entries(cartSnapshot).filter(([, qty]) => qty > 0)
+    );
+    if (Object.keys(cartFiltered).length === 0) {
+      toast.error("Sepetiniz boş.");
+      return;
+    }
+    setIsSubmitting(true);
+    const result = await createOrder({
+      name: formValues.firma,
+      phone: formValues.telefon,
+      email: formValues.email || null,
+      note: formValues.siparisNotu || null,
+      cart: cartFiltered,
+    });
+    if (result.success) {
+      clearCartStorage();
+      refreshCart();
+      setCartOpen(null);
+      // Full navigation so redirect is not overridden by nuqs URL update
+      window.location.href = "/siparis-basarili";
+    } else {
+      setIsSubmitting(false);
+      toast.error(result.error);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
@@ -134,7 +177,7 @@ export function CartDrawer() {
       <div
         className="fixed inset-0 z-40 bg-black/50"
         aria-hidden
-        onClick={() => setCartOpen(null)}
+        onClick={handleClose}
       />
       <div
         className="fixed right-0 top-0 z-50 flex h-full w-full max-w-lg flex-col border-l border-border bg-background shadow-xl transition-transform duration-300 ease-out"
@@ -147,7 +190,8 @@ export function CartDrawer() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setCartOpen(null)}
+            onClick={handleClose}
+            disabled={isSubmitting}
             aria-label="Kapat"
           >
             <X className="h-5 w-5" />
@@ -163,16 +207,14 @@ export function CartDrawer() {
                 size="sm"
                 className="mb-2 -ml-2 w-fit"
                 onClick={() => setShowOrderForm(false)}
+                disabled={isSubmitting}
               >
                 <ArrowLeft className="h-4 w-4 mr-1" />
                 Ürünlere dön
               </Button>
               <form
                 className="flex flex-col gap-3 flex-1"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  // No-op for now
-                }}
+                onSubmit={handleSubmit}
               >
                 <div className="space-y-2">
                   <label htmlFor="cart-firma" className="text-sm font-medium leading-none">
@@ -184,6 +226,7 @@ export function CartDrawer() {
                     onChange={(e) => handleFormChange("firma", e.target.value)}
                     placeholder="Firma ismi"
                     className="w-full"
+                    disabled={isSubmitting}
                   />
                 </div>
                 <div className="space-y-2">
@@ -197,6 +240,21 @@ export function CartDrawer() {
                     onChange={(e) => handleFormChange("telefon", e.target.value)}
                     placeholder="Telefon"
                     className="w-full"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="cart-email" className="text-sm font-medium leading-none">
+                    E-posta
+                  </label>
+                  <Input
+                    id="cart-email"
+                    type="email"
+                    value={formValues.email}
+                    onChange={(e) => handleFormChange("email", e.target.value)}
+                    placeholder="E-posta (isteğe bağlı)"
+                    className="w-full"
+                    disabled={isSubmitting}
                   />
                 </div>
                 <div className="space-y-2">
@@ -210,10 +268,18 @@ export function CartDrawer() {
                     placeholder="Sipariş notu (isteğe bağlı)"
                     rows={3}
                     className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={isSubmitting}
                   />
                 </div>
-                <Button type="submit" className="w-full mt-auto">
-                  Sipariş Ver
+                <Button type="submit" className="w-full mt-auto" disabled={isSubmitting}>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                      İşleniyor…
+                    </>
+                  ) : (
+                    "Sipariş Oluştur"
+                  )}
                 </Button>
               </form>
             </div>

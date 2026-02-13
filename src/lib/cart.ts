@@ -8,12 +8,14 @@ export type Cart = Record<string, number>;
 export type OrderForm = {
   firma: string;
   telefon: string;
+  email: string;
   siparisNotu: string;
 };
 
 const DEFAULT_ORDER_FORM: OrderForm = {
   firma: "",
   telefon: "",
+  email: "",
   siparisNotu: "",
 };
 
@@ -26,6 +28,7 @@ function getOrderFormFromStorage(): OrderForm {
     return {
       firma: typeof parsed.firma === "string" ? parsed.firma : "",
       telefon: typeof parsed.telefon === "string" ? parsed.telefon : "",
+      email: typeof parsed.email === "string" ? parsed.email : "",
       siparisNotu: typeof parsed.siparisNotu === "string" ? parsed.siparisNotu : "",
     };
   } catch {
@@ -43,6 +46,7 @@ export function setOrderForm(form: Partial<OrderForm>): void {
   const next: OrderForm = {
     firma: form.firma ?? prev.firma,
     telefon: form.telefon ?? prev.telefon,
+    email: form.email ?? prev.email,
     siparisNotu: form.siparisNotu ?? prev.siparisNotu,
   };
   localStorage.setItem(CART_ORDER_FORM_KEY, JSON.stringify(next));
