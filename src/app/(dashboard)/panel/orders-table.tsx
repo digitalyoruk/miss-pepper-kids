@@ -62,7 +62,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
       <div className="overflow-x-auto">
         <table className="w-full text-left">
           <thead>
-            <tr className="border-b bg-muted/50">
+            <tr className="border-b border-border bg-muted/50">
               <th className="px-4 py-3 font-medium">Referans</th>
               <th className="px-4 py-3 font-medium">Firma / İsim</th>
               <th className="px-4 py-3 font-medium">Telefon</th>
@@ -87,7 +87,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                     openModal(order.reference_number);
                   }
                 }}
-                className="border-b last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
+                className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors cursor-pointer"
               >
                 <td className="px-4 py-3">
                   <span className="font-mono font-medium">

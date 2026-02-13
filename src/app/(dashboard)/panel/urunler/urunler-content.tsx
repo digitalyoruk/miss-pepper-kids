@@ -1,0 +1,420 @@
+"use client";
+
+import { Fragment, useState, useEffect, useRef } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { useQueryState, parseAsString } from "nuqs";
+import { Search, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { ProductSheet } from "./product-sheet";
+import { deleteProduct, type ProductListItem } from "@/lib/actions/products";
+import type { CategoryListItem } from "@/lib/actions/categories";
+import {
+  SORT_VALUES,
+  parseSort,
+  type SortValue,
+} from "@/lib/sort";
+import { TbPlus } from "react-icons/tb";
+
+const PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 300;
+
+const PANEL_SORT_OPTIONS: { value: SortValue; label: string }[] = [
+  { value: "newest", label: "Varsayılan sıralama" },
+  { value: "oldest", label: "Önce eski ürünler" },
+  { value: "updated", label: "Önce yeni güncellenenler" },
+  { value: "updated-asc", label: "Önce eski güncellenenler" },
+  { value: "price-asc", label: "Fiyat: düşükten yükseğe" },
+  { value: "price-desc", label: "Fiyat: yüksekten düşüğe" },
+  { value: "a-z", label: "A'dan Z'ye" },
+  { value: "z-a", label: "Z'den A'ya" },
+];
+
+type UrunlerContentProps = {
+  products: ProductListItem[];
+  totalCount: number;
+  page: number;
+  categories: CategoryListItem[];
+  currentSort: string;
+};
+
+function buildPageUrl(
+  page: number,
+  q: string,
+  kategori: string,
+  sort: string
+): string {
+  const params = new URLSearchParams();
+  if (page > 1) params.set("page", String(page));
+  if (q) params.set("q", q);
+  if (kategori) params.set("kategori", kategori);
+  if (sort && sort !== "newest") params.set("sort", sort);
+  const s = params.toString();
+  return s ? `/panel/urunler?${s}` : "/panel/urunler";
+}
+
+function formatPrice(price: string): string {
+  const n = parseFloat(price);
+  if (Number.isNaN(n)) return price;
+  return new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: "TRY",
+    minimumFractionDigits: 2,
+  }).format(n);
+}
+
+export function UrunlerContent({
+  products,
+  totalCount,
+  page,
+  categories,
+  currentSort,
+}: UrunlerContentProps) {
+  const router = useRouter();
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<ProductListItem | null>(null);
+  const [deleteConfirmProduct, setDeleteConfirmProduct] =
+    useState<ProductListItem | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
+  const [kategori, setKategori] = useQueryState(
+    "kategori",
+    parseAsString.withDefault("")
+  );
+  const [searchInput, setSearchInput] = useState(q);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isFirstRender = useRef(true);
+  const sort = parseSort(currentSort);
+
+  useEffect(() => {
+    setSearchInput(q);
+  }, [q]);
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setQ(searchInput.trim() || null);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+    };
+  }, [searchInput, setQ]);
+
+  // When search (q) changes, refetch server data and go to page 1
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    router.push(buildPageUrl(1, q, kategori, sort));
+  }, [q, router]);
+
+  function handleKategoriChange(value: string) {
+    const newKategori = value === "__all__" ? "" : value;
+    setKategori(newKategori || null);
+    window.location.href = buildPageUrl(1, q, newKategori, sort);
+  }
+
+  function handleSortChange(value: string) {
+    const newSort = value as SortValue;
+    if (!SORT_VALUES.includes(newSort)) return;
+    window.location.href = buildPageUrl(1, q, kategori, newSort);
+  }
+
+  async function handleConfirmDelete() {
+    if (!deleteConfirmProduct) return;
+    setDeleteLoading(true);
+    const result = await deleteProduct(deleteConfirmProduct.id);
+    setDeleteLoading(false);
+    if (result.success) {
+      setDeleteConfirmProduct(null);
+      router.refresh();
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const from = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
+  const to = Math.min(page * PAGE_SIZE, totalCount);
+
+  return (
+    <>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
+          <div className="relative min-w-0 flex-1 sm:max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              placeholder="Ürün ara..."
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              className="pl-9"
+              autoComplete="off"
+            />
+          </div>
+          <Select
+            value={kategori || "__all__"}
+            onValueChange={handleKategoriChange}
+          >
+            <SelectTrigger className="w-full sm:w-[200px]">
+              <SelectValue placeholder="Tüm kategoriler" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">Tüm kategoriler</SelectItem>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {cat.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={sort} onValueChange={handleSortChange}>
+            <SelectTrigger className="w-full sm:w-[220px]" aria-label="Sıralama">
+              <SelectValue placeholder="Sıralama" />
+            </SelectTrigger>
+            <SelectContent>
+              {PANEL_SORT_OPTIONS.map((opt) => (
+                <SelectItem key={opt.value} value={opt.value}>
+                  {opt.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button
+          onClick={() => {
+            setEditingProduct(null);
+            setSheetOpen(true);
+          }}
+          className="shrink-0"
+        >
+          <TbPlus />
+          Yeni ürün
+        </Button>
+      </div>
+
+      {products.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+            <p className="text-muted-foreground">Henüz ürün yok.</p>
+            <Button
+              className="mt-4"
+              onClick={() => {
+                setEditingProduct(null);
+                setSheetOpen(true);
+              }}
+            >
+              Yeni ürün
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <>
+          <Card className="border-border">
+            <CardContent className="p-0">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50">
+                      <th className="p-3 font-medium">Görsel</th>
+                      <th className="p-3 font-medium">İsim</th>
+                      <th className="p-3 font-medium">Kategori</th>
+                      <th className="p-3 font-medium">Fiyat</th>
+                      <th className="p-3 font-medium w-[100px]">İşlemler</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {products.map((prod) => (
+                      <tr key={prod.id} className="border-b border-border last:border-0">
+                        <td className="p-3">
+                          {prod.image ? (
+                            <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
+                              <Image
+                                src={prod.image}
+                                alt=""
+                                fill
+                                className="object-cover"
+                                unoptimized
+                              />
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground text-sm">—</span>
+                          )}
+                        </td>
+                        <td className="p-3 font-medium">{prod.name}</td>
+                        <td className="p-3 text-muted-foreground">
+                          {prod.categoryName ?? "—"}
+                        </td>
+                        <td className="p-3">{formatPrice(prod.price)}</td>
+                        <td className="p-3">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8"
+                              onClick={() => setEditingProduct(prod)}
+                              aria-label={`${prod.name} düzenle`}
+                            >
+                              <Pencil className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => setDeleteConfirmProduct(prod)}
+                              aria-label={`${prod.name} sil`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </CardContent>
+          </Card>
+
+          <div className="mt-4 flex flex-row items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground w-full">
+              {totalCount === 0
+                ? "0 ürün"
+                : `${from}-${to} / ${totalCount} ürün`}
+            </p>
+            <Pagination className="w-fit">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href={
+                      page <= 1
+                        ? buildPageUrl(1, q, kategori, sort)
+                        : buildPageUrl(page - 1, q, kategori, sort)
+                    }
+                    aria-disabled={page <= 1}
+                    className={
+                      page <= 1 ? "pointer-events-none opacity-50" : undefined
+                    }
+                  />
+                </PaginationItem>
+                {Array.from({ length: totalPages }, (_, i) => i + 1)
+                  .filter((p) => {
+                    if (totalPages <= 7) return true;
+                    if (p === 1 || p === totalPages) return true;
+                    if (Math.abs(p - page) <= 1) return true;
+                    return false;
+                  })
+                  .map((p, idx, arr) => (
+                    <Fragment key={p}>
+                      {idx > 0 && arr[idx - 1] !== p - 1 ? (
+                        <PaginationItem>
+                          <span className="flex h-9 w-9 items-center justify-center px-1 text-muted-foreground">
+                            …
+                          </span>
+                        </PaginationItem>
+                      ) : null}
+                      <PaginationItem>
+                        <PaginationLink
+                          href={buildPageUrl(p, q, kategori, sort)}
+                          isActive={p === page}
+                        >
+                          {p}
+                        </PaginationLink>
+                      </PaginationItem>
+                    </Fragment>
+                  ))}
+                <PaginationItem>
+                  <PaginationNext
+                    href={
+                      page >= totalPages
+                        ? buildPageUrl(totalPages, q, kategori, sort)
+                        : buildPageUrl(page + 1, q, kategori, sort)
+                    }
+                    aria-disabled={page >= totalPages}
+                    className={
+                      page >= totalPages
+                        ? "pointer-events-none opacity-50"
+                        : undefined
+                    }
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          </div>
+        </>
+      )}
+
+      <ProductSheet
+        open={sheetOpen || !!editingProduct}
+        onOpenChange={(open) => {
+          if (!open) {
+            setSheetOpen(false);
+            setEditingProduct(null);
+          }
+        }}
+        editing={editingProduct}
+        categories={categories}
+      />
+
+      <Dialog
+        open={!!deleteConfirmProduct}
+        onOpenChange={(open) => !open && setDeleteConfirmProduct(null)}
+      >
+        <DialogContent showClose={false}>
+          <DialogHeader>
+            <DialogTitle>Ürünü sil</DialogTitle>
+            <DialogDescription>
+              Bu işlem geri alınamaz.{" "}
+              {deleteConfirmProduct && (
+                <strong>"{deleteConfirmProduct.name}"</strong>
+              )}{" "}
+              ürününü silmek istediğinize emin misiniz?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteConfirmProduct(null)}
+              disabled={deleteLoading}
+            >
+              İptal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={handleConfirmDelete}
+              disabled={deleteLoading}
+            >
+              {deleteLoading ? "Siliniyor…" : "Sil"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

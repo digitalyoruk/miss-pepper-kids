@@ -91,17 +91,17 @@ export default async function DashboardPage({ searchParams }: PanelPageProps) {
         </Card>
       ) : (
         <>
-          <Card>
+          <Card className="border-border">
             <OrdersTable orders={orders} />
           </Card>
 
-          <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">
+          <div className="mt-4 flex flex-row items-center justify-between gap-4">
+            <p className="text-sm text-muted-foreground w-full">
               {totalCount === 0
                 ? "0 sipariş"
                 : `${from}-${to} / ${totalCount} sipariş`}
             </p>
-            <Pagination>
+            <Pagination className="w-fit">
               <PaginationContent>
                 <PaginationItem>
                   <PaginationPrevious

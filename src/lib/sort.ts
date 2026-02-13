@@ -1,7 +1,16 @@
 import { product } from "@/db/schema";
 import { asc, desc } from "drizzle-orm";
 
-export const SORT_VALUES = ["newest", "oldest", "updated", "a-z", "z-a"] as const;
+export const SORT_VALUES = [
+  "newest",
+  "oldest",
+  "updated",
+  "updated-asc",
+  "price-asc",
+  "price-desc",
+  "a-z",
+  "z-a",
+] as const;
 export type SortValue = (typeof SORT_VALUES)[number];
 
 /** Parse sort from URL search params (server-safe, no nuqs). */
@@ -24,6 +33,12 @@ export function getProductOrderBy(sort: SortValue) {
       return [asc(product.createdAt)] as const;
     case "updated":
       return [desc(product.updatedAt)] as const;
+    case "updated-asc":
+      return [asc(product.updatedAt)] as const;
+    case "price-asc":
+      return [asc(product.price)] as const;
+    case "price-desc":
+      return [desc(product.price)] as const;
     case "a-z":
       return [asc(product.name)] as const;
     case "z-a":

@@ -31,11 +31,17 @@ export default async function DashboardLayout({
               />
             </Link>
             <div className="flex items-center gap-2">
-              <Button variant="outline" asChild>
+              <Link href="/panel/kategoriler" className="text-sm mr-2">
+                Kategoriler
+              </Link>
+              <Link href="/panel/urunler" className="text-sm mr-2">
+                Ürünler
+              </Link>
+              <Button variant="outline" size="sm" asChild>
                 <Link href="/">Mağazaya git</Link>
               </Button>
               <form action={signOut}>
-                <Button type="submit" variant="default">
+                <Button type="submit" variant="default" size="sm">
                   Çıkış yap
                 </Button>
               </form>

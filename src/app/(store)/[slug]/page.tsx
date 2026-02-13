@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import ProductCard from "@/components/product-card";
 import Pagination from "@/components/pagination";
 import { ProductSortSelect } from "@/components/product-sort-select";
-import { getProductOrderBy, parsePage, parseSort } from "@/lib/sort";
+import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
 
 const ITEMS_PER_PAGE = 30;
 
@@ -23,7 +23,7 @@ async function getProductsByCategoryId(
   categoryId: string,
   page: number,
   limit: number,
-  sort: "newest" | "oldest" | "updated" | "a-z" | "z-a"
+  sort: SortValue
 ) {
   const offset = (page - 1) * limit;
 
