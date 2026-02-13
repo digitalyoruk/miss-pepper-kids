@@ -138,3 +138,213 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
 
   return { success: true, referenceNumber };
 }
+
+// Normalize Turkish characters for search (so "sipariş" and "siparis" both match)
+function normalizeTurkishForSearch(s: string): string {
+  const map: Record<string, string> = {
+    ı: "i",
+    İ: "i",
+    I: "i",
+    ş: "s",
+    Ş: "s",
+    ğ: "g",
+    Ğ: "g",
+    ü: "u",
+    Ü: "u",
+    ö: "o",
+    Ö: "o",
+    ç: "c",
+    Ç: "c",
+  };
+  return s
+    .split("")
+    .map((c) => map[c] ?? c)
+    .join("")
+    .toLowerCase();
+}
+
+export type OrderRow = {
+  id: string;
+  reference_number: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  note: string | null;
+  created_at: string;
+  item_count: number;
+  total_price: string;
+};
+
+const DEFAULT_PAGE_SIZE = 15;
+
+export async function getOrdersList(params: {
+  page?: number;
+  pageSize?: number;
+  q?: string;
+}): Promise<{ orders: OrderRow[]; totalCount: number; page: number; pageSize: number }> {
+  const page = Math.max(1, params.page ?? 1);
+  const pageSize = Math.min(50, Math.max(5, params.pageSize ?? DEFAULT_PAGE_SIZE));
+  const q = (params.q ?? "").trim();
+  const supabase = createAdminClient();
+
+  const orderQuery = supabase
+    .from("order")
+    .select("id, reference_number, name, phone, email, note, created_at", { count: "exact" })
+    .order("created_at", { ascending: false });
+
+  if (q) {
+    const normalized = normalizeTurkishForSearch(q);
+    const raw = q.toLowerCase().replace(/,/g, " ");
+    const safeRaw = raw.replace(/%/g, "\\%");
+    const safeNorm = normalized.replace(/,/g, " ").replace(/%/g, "\\%");
+    const patternRaw = `%${safeRaw}%`;
+    const patternNorm = `%${safeNorm}%`;
+    orderQuery.or(
+      `name.ilike.${patternRaw},reference_number.ilike.${patternRaw},phone.ilike.${patternRaw},email.ilike.${patternRaw},note.ilike.${patternRaw},name.ilike.${patternNorm},reference_number.ilike.${patternNorm},phone.ilike.${patternNorm},email.ilike.${patternNorm},note.ilike.${patternNorm}`
+    );
+  }
+
+  const from = (page - 1) * pageSize;
+  const { data: orders, count: totalCount, error } = await orderQuery.range(from, from + pageSize - 1);
+
+  if (error) {
+    console.error("getOrdersList error:", error);
+    return { orders: [], totalCount: 0, page, pageSize };
+  }
+
+  const list = orders ?? [];
+  if (list.length === 0) {
+    return { orders: [], totalCount: totalCount ?? 0, page, pageSize };
+  }
+
+  const orderIds = list.map((o) => o.id);
+  const { data: items } = await supabase
+    .from("order_item")
+    .select("order_id, price, quantity")
+    .in("order_id", orderIds);
+
+  const byOrder = new Map<string, { count: number; total: number }>();
+  for (const o of list) {
+    byOrder.set(o.id, { count: 0, total: 0 });
+  }
+  for (const item of items ?? []) {
+    const cur = byOrder.get(item.order_id);
+    if (cur) {
+      cur.count += Number(item.quantity) ?? 0;
+      cur.total += Number(item.price) * (Number(item.quantity) || 0);
+    }
+  }
+
+  const ordersWithTotals: OrderRow[] = list.map((o) => {
+    const agg = byOrder.get(o.id) ?? { count: 0, total: 0 };
+    return {
+      id: o.id,
+      reference_number: o.reference_number,
+      name: o.name,
+      phone: o.phone,
+      email: o.email ?? null,
+      note: o.note ?? null,
+      created_at: o.created_at,
+      item_count: agg.count,
+      total_price: String(agg.total),
+    };
+  });
+
+  return {
+    orders: ordersWithTotals,
+    totalCount: totalCount ?? 0,
+    page,
+    pageSize,
+  };
+}
+
+export type OrderItemDetail = {
+  id: string;
+  name: string;
+  price: string;
+  image: string | null;
+  quantity: string;
+};
+
+export type OrderDetail = {
+  id: string;
+  reference_number: string;
+  name: string;
+  phone: string;
+  email: string | null;
+  note: string | null;
+  created_at: string;
+  items: OrderItemDetail[];
+  totalQuantity: number;
+  totalPrice: number;
+};
+
+export async function getOrderWithItems(
+  referenceNumber: string
+): Promise<OrderDetail | null> {
+  const ref = referenceNumber?.trim();
+  if (!ref) return null;
+  const supabase = createAdminClient();
+
+  const { data: order, error } = await supabase
+    .from("order")
+    .select("id, reference_number, name, phone, email, note, created_at")
+    .eq("reference_number", ref)
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !order) return null;
+
+  const { data: itemsData } = await supabase
+    .from("order_item")
+    .select("id, name, price, image, quantity")
+    .eq("order_id", order.id)
+    .order("id", { ascending: true });
+
+  const items = (itemsData ?? []) as OrderItemDetail[];
+  const totalQuantity = items.reduce((sum, i) => sum + Number(i.quantity), 0);
+  const totalPrice = items.reduce(
+    (sum, i) => sum + Number(i.price) * Number(i.quantity),
+    0
+  );
+
+  return {
+    id: order.id,
+    reference_number: order.reference_number,
+    name: order.name,
+    phone: order.phone,
+    email: order.email ?? null,
+    note: order.note ?? null,
+    created_at: order.created_at,
+    items,
+    totalQuantity,
+    totalPrice,
+  };
+}
+
+export type DeleteOrderResult = { success: true } | { success: false; error: string };
+
+export async function deleteOrder(orderId: string): Promise<DeleteOrderResult> {
+  const id = orderId?.trim();
+  if (!id) return { success: false, error: "Geçersiz sipariş." };
+  const supabase = createAdminClient();
+
+  const { error: itemsError } = await supabase
+    .from("order_item")
+    .delete()
+    .eq("order_id", id);
+
+  if (itemsError) {
+    console.error("deleteOrder order_item error:", itemsError);
+    return { success: false, error: "Sipariş kalemleri silinemedi." };
+  }
+
+  const { error: orderError } = await supabase.from("order").delete().eq("id", id);
+
+  if (orderError) {
+    console.error("deleteOrder order error:", orderError);
+    return { success: false, error: "Sipariş silinemedi." };
+  }
+
+  return { success: true };
+}

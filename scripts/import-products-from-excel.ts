@@ -17,6 +17,29 @@ import { and, eq, isNull } from "drizzle-orm";
 
 const LEGACY_DIR = path.join(process.cwd(), "legacy-excel-files");
 
+// Category name (from Excel filename) → slug (as in image). Matching is normalized (NFC) so filenames with different Unicode match.
+const CATEGORY_SLUG_MAP: Record<string, string> = {
+  "FEN TEKNOLOJİ & DENEY MALZEMELERİ": "fenveteknoloji",
+  "AKIL VE ZEKA OYUNU ÇEŞİTLERİ": "zeka-oyunu",
+  "KASA ÖNÜ EKONOMİK ÇOK SATANLAR": "kasaonu",
+  "SLİME GRUBU MALZEMELERİ HAZIR SLİME": "slime",
+  "ATÖLYE BOYAMA AKTİVİTE ÜRÜNLERİ": "aktivite",
+  "KIRTASİYE ÜRÜNLERİ KAMPANYALI": "stok",
+  "ÇOK SATAN TREND ÜRÜNLER": "trend",
+  "KAVANOZLU KASA ÖNÜ ÜRÜNLER": "kavanozlu",
+  "ZEKA KÜPÜ ÇEŞİTLERİMİZ": "zekakupleri",
+};
+
+function getCategorySlug(categoryNameFromFile: string): string {
+  const normalized = categoryNameFromFile.trim().normalize("NFC");
+  const direct = CATEGORY_SLUG_MAP[normalized];
+  if (direct) return direct;
+  for (const [name, slug] of Object.entries(CATEGORY_SLUG_MAP)) {
+    if (name.normalize("NFC") === normalized) return slug;
+  }
+  return slugify(categoryNameFromFile) || "kategori";
+}
+
 // Turkish char to ASCII for URL slug
 const TR_MAP: [string, string][] = [
   ["Ğ", "g"], ["ğ", "g"], ["Ü", "u"], ["ü", "u"],
@@ -39,14 +62,9 @@ function slugify(text: string): string {
 
 function parsePrice(value: unknown): number | null {
   if (value == null || value === "") return null;
-  const str = String(value).trim();
-  // Remove "Adet:", "₺", spaces; replace Turkish decimal comma
-  const cleaned = str
-    .replace(/Adet\s*:\s*/gi, "")
-    .replace(/₺/g, "")
-    .replace(/\s/g, "")
-    .replace(",", ".");
-  const num = parseFloat(cleaned);
+  // Keep only digits, comma and period; use period for decimal
+  const str = String(value).replace(/[^0-9,.]/g, "").replace(",", ".");
+  const num = parseFloat(str);
   return Number.isFinite(num) ? num : null;
 }
 
@@ -57,16 +75,11 @@ interface ExcelRow {
   "E2C Image"?: string;
 }
 
-function ensureUniqueProductSlug(baseSlug: string, existingSlugs: Set<string>, stockCode?: string): string {
-  let slug = baseSlug;
-  if (stockCode?.trim()) {
-    const suffix = slugify(stockCode).slice(0, 20);
-    if (suffix) slug = `${slug}-${suffix}`;
-  }
-  let candidate = slug;
+function ensureUniqueProductSlug(baseSlug: string, existingSlugs: Set<string>): string {
+  let candidate = baseSlug;
   let n = 0;
   while (existingSlugs.has(candidate)) {
-    candidate = `${slug}-${++n}`;
+    candidate = `${baseSlug}-${++n}`;
   }
   existingSlugs.add(candidate);
   return candidate;
@@ -100,7 +113,7 @@ async function main() {
 
   for (const file of files) {
     const categoryName = file.replace(/\.xlsx$/i, "").trim();
-    const categorySlug = slugify(categoryName) || "kategori";
+    const categorySlug = getCategorySlug(categoryName);
 
     const filePath = path.join(LEGACY_DIR, file);
     const workbook = XLSX.readFile(filePath);
@@ -137,41 +150,28 @@ async function main() {
     }
 
     const categoryId = cat.id;
+    let fileProductsCreated = 0;
 
     for (const row of rows) {
       const name = row["Ürün ismi"];
       if (!name || String(name).trim() === "") continue;
 
-      const price = parsePrice(row.Fiyat);
-      if (price == null || price < 0) {
+      // Use 0 when price is missing so every row becomes a product
+      const price = parsePrice(row.Fiyat) ?? 0;
+      if (price < 0) {
         productsSkipped++;
         continue;
       }
 
-      const image = row["E2C Image"] ? String(row["E2C Image"]).trim() : null;
-      const stockCode = row["Stok kodu"] ? String(row["Stok kodu"]).trim() : undefined;
+      // Only first URL if multiple (e.g. url1,url2 or url1, url2)
+      const imageRaw = row["E2C Image"] ? String(row["E2C Image"]).trim() : "";
+      const image = imageRaw ? imageRaw.split(",")[0].trim() || null : null;
 
       const nameTrimmed = String(name).trim();
 
-      // Skip if product with same name in this category already exists (idempotent re-runs)
-      const existingInCategory = await db
-        .select({ id: product.id })
-        .from(product)
-        .where(
-          and(
-            eq(product.categoryId, categoryId),
-            eq(product.name, nameTrimmed),
-            isNull(product.deletedAt)
-          )
-        )
-        .limit(1);
-      if (existingInCategory.length > 0) {
-        productsSkipped++;
-        continue;
-      }
-
+      // Every row = one product (no duplicate-name skip); slug uniqueness handles same names
       const baseSlug = slugify(name);
-      const slug = ensureUniqueProductSlug(baseSlug, existingProductSlugs, stockCode);
+      const slug = ensureUniqueProductSlug(baseSlug, existingProductSlugs);
 
       await db.insert(product).values({
         name: nameTrimmed,
@@ -181,14 +181,15 @@ async function main() {
         categoryId,
       });
       productsCreated++;
+      fileProductsCreated++;
     }
 
-    console.log(`  Products from ${file}: ${rows.filter((r) => r["Ürün ismi"] && parsePrice(r.Fiyat) != null).length} imported.`);
+    console.log(`  Products from ${file}: ${fileProductsCreated} imported (${rows.filter((r) => r["Ürün ismi"] && String(r["Ürün ismi"]).trim()).length} rows in file).`);
   }
 
   console.log("\nDone.");
   console.log(`Categories: ${categoriesCreated} created, ${categoriesSkipped} already existed.`);
-  console.log(`Products: ${productsCreated} created, ${productsSkipped} skipped (no name or invalid price).`);
+  console.log(`Products: ${productsCreated} created, ${productsSkipped} skipped (negative price only).`);
 }
 
 main().catch((err) => {

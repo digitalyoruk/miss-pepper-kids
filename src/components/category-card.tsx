@@ -43,18 +43,18 @@ export default function CategoryCard({
 
         {/* Images + product count - aligned to bottom */}
         <div className="flex flex-col items-center gap-3 mt-auto">
-          <div className="flex items-center justify-center -space-x-2">
+          <div className="flex items-center justify-center -space-x-1.5 sm:-space-x-2">
             {displayImages.map((img, idx) => (
               <div
                 key={idx}
-                className="relative w-20 h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0"
+                className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0"
               >
                 <Image
                   src={img}
                   alt={`${name} ürün ${idx + 1}`}
                   fill
                   className="object-cover"
-                  sizes="80px"
+                  sizes="(max-width: 640px) 56px, 80px"
                 />
               </div>
             ))}
