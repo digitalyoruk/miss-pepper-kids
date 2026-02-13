@@ -92,19 +92,15 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
                 key={item.id}
                 className="flex gap-4 py-3 border-b border-border last:border-0 last:pb-0"
               >
-                {item.image ? (
-                  <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-muted">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      className="object-cover"
-                      sizes="64px"
-                    />
-                  </div>
-                ) : (
-                  <div className="w-16 h-16 shrink-0 rounded-md bg-muted" />
-                )}
+                <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-muted">
+                  <Image
+                    src={item.image ?? "/placeholder.svg"}
+                    alt={item.name}
+                    fill
+                    className="object-cover"
+                    sizes="64px"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
                   <p className="font-medium text-foreground">{item.name}</p>
                   <p className="text-sm text-muted-foreground">

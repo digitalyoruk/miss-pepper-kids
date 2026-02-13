@@ -251,19 +251,15 @@ export function UrunlerContent({
                     {products.map((prod) => (
                       <tr key={prod.id} className="border-b border-border last:border-0">
                         <td className="p-3">
-                          {prod.image ? (
-                            <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
-                              <Image
-                                src={prod.image}
-                                alt=""
-                                fill
-                                className="object-cover"
-                                unoptimized
-                              />
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground text-sm">—</span>
-                          )}
+                          <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
+                            <Image
+                              src={prod.image ?? "/placeholder.svg"}
+                              alt=""
+                              fill
+                              className="object-cover"
+                              unoptimized
+                            />
+                          </div>
                         </td>
                         <td className="p-3 font-medium">{prod.name}</td>
                         <td className="p-3 text-muted-foreground">

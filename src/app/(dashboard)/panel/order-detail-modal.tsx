@@ -148,19 +148,15 @@ export function OrderDetailModal({
                         key={item.id}
                         className="flex gap-3 py-2 border-b border-border last:border-0 last:pb-0"
                       >
-                        {item.image ? (
-                          <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-muted">
-                            <Image
-                              src={item.image}
-                              alt={item.name}
-                              fill
-                              className="object-cover"
-                              sizes="56px"
-                            />
-                          </div>
-                        ) : (
-                          <div className="w-14 h-14 shrink-0 rounded-md bg-muted" />
-                        )}
+                        <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-muted">
+                          <Image
+                            src={item.image ?? "/placeholder.svg"}
+                            alt={item.name}
+                            fill
+                            className="object-cover"
+                            sizes="56px"
+                          />
+                        </div>
                         <div className="min-w-0 flex-1">
                           <p className="font-medium text-sm">{item.name}</p>
                           <p className="text-xs text-muted-foreground">

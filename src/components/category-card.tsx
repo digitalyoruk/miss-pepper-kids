@@ -19,6 +19,7 @@ export default function CategoryCard({
   productImages,
 }: CategoryCardProps) {
   // Prefer products with valid image URLs, then show up to 4
+  const PLACEHOLDER = "/placeholder.svg";
   const hasValidImageUrl = (url: string) =>
     typeof url === "string" &&
     url.trim().length > 0 &&
@@ -26,6 +27,7 @@ export default function CategoryCard({
   const withUrl = productImages.filter(hasValidImageUrl);
   const withoutUrl = productImages.filter((u) => u && !hasValidImageUrl(u));
   const displayImages = [...withUrl, ...withoutUrl].slice(0, 4);
+  const imagesToShow = displayImages.length > 0 ? displayImages : [PLACEHOLDER];
 
   return (
     <Link
@@ -44,13 +46,13 @@ export default function CategoryCard({
         {/* Images + product count - aligned to bottom */}
         <div className="flex flex-col items-center gap-3 mt-auto">
           <div className="flex items-center justify-center -space-x-1.5 sm:-space-x-2">
-            {displayImages.map((img, idx) => (
+            {imagesToShow.map((img, idx) => (
               <div
                 key={idx}
                 className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0"
               >
                 <Image
-                  src={img}
+                  src={hasValidImageUrl(img) ? img : PLACEHOLDER}
                   alt={`${name} ürün ${idx + 1}`}
                   fill
                   className="object-cover"

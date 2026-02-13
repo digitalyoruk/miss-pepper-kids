@@ -103,6 +103,8 @@ export function OrderConfirmationEmail({
   lineItems,
   totals,
 }: OrderConfirmationEmailProps) {
+  const placeholderImg =
+    viewOrderUrl ? `${new URL(viewOrderUrl).origin}/placeholder.svg` : "";
   return (
     <Html lang="tr">
       <Head />
@@ -131,9 +133,9 @@ export function OrderConfirmationEmail({
                       alignItems: "flex-start",
                     }}
                   >
-                    {item.image ? (
+                    {(item.image || placeholderImg) ? (
                       <img
-                        src={item.image}
+                        src={item.image || placeholderImg}
                         alt=""
                         width={48}
                         height={48}
