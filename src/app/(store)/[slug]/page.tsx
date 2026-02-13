@@ -79,7 +79,7 @@ export default async function CategoryPage({
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-4xl font-bold mb-2">{categoryData.name}</h1>
+          <h1 className="text-4xl font-bold mb-2 leading-tight">{categoryData.name}</h1>
           <p className="text-muted-foreground">
             {totalCount} {totalCount === 1 ? "ürün" : "ürün"} bu kategoride
           </p>
@@ -95,7 +95,7 @@ export default async function CategoryPage({
         <p className="text-muted-foreground">Bu kategoride ürün bulunamadı.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-6">
             {products.map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}

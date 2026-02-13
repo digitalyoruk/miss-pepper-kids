@@ -2,9 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import type { SortValue } from "@/lib/sort";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const SORT_OPTIONS: { value: SortValue; label: string }[] = [
-  { value: "newest", label: "Varsayılan" },
+  { value: "newest", label: "Varsayılan sıralama" },
   { value: "oldest", label: "Önce eski ürünler" },
   { value: "updated", label: "Önce yeni güncellenenler" },
   { value: "a-z", label: "A'dan Z'ye" },
@@ -32,17 +40,20 @@ export function ProductSortSelect({
   }
 
   return (
-    <select
-      value={currentSort}
-      onChange={(e) => handleChange(e.target.value as SortValue)}
-      className={className}
-      aria-label="Sıralama"
-    >
-      {SORT_OPTIONS.map((opt) => (
-        <option key={opt.value} value={opt.value}>
-          {opt.label}
-        </option>
-      ))}
-    </select>
+    <Select value={currentSort} onValueChange={handleChange}>
+      <SelectTrigger
+        className={cn("min-w-[180px]", className)}
+        aria-label="Sıralama"
+      >
+        <SelectValue placeholder="Sıralama" />
+      </SelectTrigger>
+      <SelectContent>
+        {SORT_OPTIONS.map((opt) => (
+          <SelectItem key={opt.value} value={opt.value}>
+            {opt.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

@@ -65,7 +65,7 @@ async function SearchPageContent({ searchParams }: SearchPageProps) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4xl font-bold mb-2">Arama</h1>
+          <h1 className="text-4@xl font-bold mb-2">Arama</h1>
           <p className="text-muted-foreground">
             Arama yapmak için üstteki arama çubuğunu kullanın.
           </p>
@@ -86,7 +86,7 @@ async function SearchPageContent({ searchParams }: SearchPageProps) {
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-4xl font-bold mb-2">Arama: &ldquo;{searchQuery}&rdquo;</h1>
+          <h1 className="text-4xl font-bold mb-2 leading-tight">Arama: &ldquo;{searchQuery}&rdquo;</h1>
           <p className="text-muted-foreground">
             {totalCount} {totalCount === 1 ? "ürün" : "ürün"} bulundu
           </p>
@@ -102,7 +102,7 @@ async function SearchPageContent({ searchParams }: SearchPageProps) {
         <p className="text-muted-foreground">Bu arama ile eşleşen ürün bulunamadı.</p>
       ) : (
         <>
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-6">
             {products.map((prod) => (
               <ProductCard key={prod.id} product={prod} />
             ))}
@@ -122,7 +122,7 @@ function SearchFallback() {
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8 h-24 animate-pulse rounded bg-muted" />
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-5 gap-3 md:gap-6">
         {Array.from({ length: 10 }).map((_, i) => (
           <div key={i} className="h-64 animate-pulse rounded-lg bg-muted" />
         ))}

@@ -75,7 +75,7 @@ export default function Footer() {
             href="https://ecatalog.com.tr"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-200 bg-white/80 px-3 py-2 text-xs sm:text-sm text-gray-700 transition-colors hover:bg-gray-100 font-bold tracking-tight flex-wrap shadow-sm"
+            className="inline-flex items-center justify-center gap-2 rounded-md border border-gray-200 bg-white px-3 py-2 text-xs sm:text-sm text-gray-700 transition-colors hover:bg-gray-100 font-bold tracking-tight flex-wrap"
           >
             <Image src="/ecatalog-icon.svg" alt="eCatalog" width={16} height={16} className="shrink-0" />
             <span>eCatalog tarafından geliştirildi</span>

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { category, product } from "@/db/schema";
-import { sql, eq, isNull, and } from "drizzle-orm";
+import { sql, eq, isNull, and, desc } from "drizzle-orm";
 import CategoryCard from "@/components/category-card";
 import Banner from "@/components/banner";
 
@@ -30,7 +30,7 @@ async function getCategoriesWithProductCounts(): Promise<CategoryWithImages[]> {
     ))
     .where(isNull(category.deletedAt))
     .groupBy(category.id, category.name, category.slug, category.image)
-    .orderBy(category.name);
+    .orderBy(desc(sql`COUNT(${product.id})`));
 
   // Get product images for all categories (up to 4 per category)
   const productImagesMap = new Map<string, string[]>();
