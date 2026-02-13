@@ -4,10 +4,9 @@ import { eq, isNull, and, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/product-card";
 import Pagination from "@/components/pagination";
-import { ProductSortSelect } from "@/components/product-sort-select";
 import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
 
-const ITEMS_PER_PAGE = 30;
+const ITEMS_PER_PAGE = 60;
 
 async function getCategoryBySlug(slug: string) {
   const result = await db
@@ -84,11 +83,6 @@ export default async function CategoryPage({
             {totalCount} {totalCount === 1 ? "ürün" : "ürün"} bu kategoride
           </p>
         </div>
-        <ProductSortSelect
-          currentSort={sort}
-          basePath={`/${slug}`}
-          className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring w-full sm:w-auto"
-        />
       </div>
 
       {products.length === 0 ? (
