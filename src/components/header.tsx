@@ -1,4 +1,4 @@
-import { Suspense } from "react";
+import React, { Suspense } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -6,9 +6,23 @@ import { FaWhatsapp } from "react-icons/fa";
 import { CartButton, CartDrawer } from "@/components/cart";
 import SearchBar from "@/components/search-bar";
 
-export default function Header() {
+type HeaderProps = {
+  showPanelBanner?: boolean;
+};
+
+function Header({ showPanelBanner = false }: HeaderProps) {
   return (
     <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white">
+      {showPanelBanner && (
+        <div className="bg-primary/10 text-primary border-b border-gray-200 px-4 py-1.5 text-center text-sm">
+          <Link
+            href="/panel"
+            className="font-medium hover:underline"
+          >
+            Panele git →
+          </Link>
+        </div>
+      )}
       {/* ——— MOBILE (below md) ——— */}
       <div className="md:hidden">
         <div className="container mx-auto px-3 py-3">
@@ -84,3 +98,5 @@ export default function Header() {
     </header>
   );
 }
+
+export default Header;
