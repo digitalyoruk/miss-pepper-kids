@@ -1,13 +1,17 @@
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { product } from "@/db/schema";
-import { and, isNull, ilike, sql } from "drizzle-orm";
+import { and, isNull, sql } from "drizzle-orm";
 import ProductCard from "@/components/product-card";
 import Pagination from "@/components/pagination";
 import { ProductSortSelect } from "@/components/product-sort-select";
 import { getProductOrderBy, parsePage, parseSort } from "@/lib/sort";
+import { toTurkishSearchPattern } from "@/lib/turkish-search";
 
 const ITEMS_PER_PAGE = 30;
+
+/** Normalize product.name for Turkish search (same rules as toTurkishSearchPattern). */
+const turkishNormalizeSql = sql`lower(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(${product.name}, 'Ğ','g'), 'ğ','g'), 'Ü','u'), 'ü','u'), 'Ş','s'), 'ş','s'), 'Ö','o'), 'ö','o'), 'Ç','c'), 'ç','c'), 'İ','i'), 'I','i'), 'ı','i'))`;
 
 async function getProductsByNameSearch(
   query: string,
@@ -16,13 +20,16 @@ async function getProductsByNameSearch(
   sort: "newest" | "oldest" | "updated" | "a-z" | "z-a"
 ) {
   const offset = (page - 1) * limit;
-  const pattern = `%${query}%`;
+  const pattern = toTurkishSearchPattern(query);
 
   return db
     .select()
     .from(product)
     .where(
-      and(ilike(product.name, pattern), isNull(product.deletedAt))
+      and(
+        sql`${turkishNormalizeSql} ILIKE ${pattern}`,
+        isNull(product.deletedAt)
+      )
     )
     .orderBy(...getProductOrderBy(sort))
     .limit(limit)
@@ -30,12 +37,15 @@ async function getProductsByNameSearch(
 }
 
 async function getTotalProductCountByNameSearch(query: string) {
-  const pattern = `%${query}%`;
+  const pattern = toTurkishSearchPattern(query);
   const result = await db
     .select({ count: sql<number>`COUNT(*)::int` })
     .from(product)
     .where(
-      and(ilike(product.name, pattern), isNull(product.deletedAt))
+      and(
+        sql`${turkishNormalizeSql} ILIKE ${pattern}`,
+        isNull(product.deletedAt)
+      )
     );
 
   return result[0]?.count || 0;
