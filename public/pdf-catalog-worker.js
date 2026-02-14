@@ -1,4 +1,4 @@
-/* PDF Catalog Worker – modern catalog layout with logo and product list */
+/* PDF Catalog Worker – sleek catalog: concise header, 3×3 vertical product cards */
 (function () {
   "use strict";
   if (typeof self !== "undefined") self.window = self;
@@ -11,44 +11,99 @@
     self.postMessage({ type: "progress", value: Math.min(100, Math.round(value)) });
   }
 
-  function formatPrice(price) {
+  function formatPriceTRY(price) {
     var n = parseFloat(String(price));
     if (Number.isNaN(n)) return price;
-    return n.toLocaleString("tr-TR", { style: "currency", currency: "TRY", minimumFractionDigits: 2 });
+    var formatted = n.toLocaleString("tr-TR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    return formatted + " TL";
   }
 
-  var FONT_NAME = "DMSans";
-  var FONT_DISPLAY_NAME = "DM Sans";
-  var FONT_FILE = "DMSans-Regular.ttf";
+  var FONT_REGULAR = "DM Sans";
+  var FONT_BOLD = "DM Sans";
+  var FONT_FILE_REGULAR = "DMSans-Regular.ttf";
+  var FONT_FILE_BOLD = "DMSans-Bold.ttf";
+
+  function fitInBox(imgW, imgH, boxW, boxH) {
+    if (!imgW || !imgH) return { w: boxW, h: boxH, x: 0, y: 0 };
+    var aspect = imgW / imgH;
+    var fitW = aspect >= boxW / boxH ? boxW : boxH * aspect;
+    var fitH = aspect >= boxW / boxH ? boxW / aspect : boxH;
+    return {
+      w: fitW,
+      h: fitH,
+      x: (boxW - fitW) / 2,
+      y: (boxH - fitH) / 2,
+    };
+  }
+
+  function drawHeader(doc, opts) {
+    var pageW = opts.pageW;
+    var margin = opts.margin;
+    var headerH = opts.headerH;
+    var logoData = opts.logoData;
+    var logoDisplay = opts.logoDisplay;
+    var categoryName = opts.categoryName;
+    var useCustomFont = opts.useCustomFont;
+
+    doc.setFillColor(255, 255, 255);
+    doc.rect(0, 0, pageW, headerH, "F");
+    doc.setDrawColor(238, 238, 242);
+    doc.setLineWidth(0.4);
+    doc.line(0, headerH, pageW, headerH);
+
+    if (logoData && logoDisplay) {
+      var logoFormat = logoData.indexOf("png") !== -1 ? "PNG" : "JPEG";
+      var logoSlotH = 16;
+      var logoX = margin + logoDisplay.x;
+      var logoY = (headerH - logoSlotH) / 2 + logoDisplay.y;
+      doc.addImage(logoData, logoFormat, logoX, logoY, logoDisplay.w, logoDisplay.h);
+    }
+
+    if (useCustomFont) doc.setFont(FONT_BOLD, "bold");
+    else doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    doc.setTextColor(30, 30, 40);
+    var textX = pageW - margin;
+    doc.text(categoryName, textX, headerH / 2 + 1, { align: "right" });
+  }
 
   self.onmessage = async function (e) {
     var data = e.data || {};
     var products = data.products || [];
     var categoryName = String(data.categoryName || "Tüm Ürünler").normalize("NFC");
     var logoUrl = data.logoUrl || "";
+    var logoAspect = typeof data.logoAspect === "number" ? data.logoAspect : null;
     var fontBase64 = data.fontBase64 || "";
+    var fontBase64Bold = data.fontBase64Bold || "";
 
     try {
       postProgress(0);
       var doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      var pageW = doc.internal.pageSize.getWidth();
+      var pageH = doc.internal.pageSize.getHeight();
+      var margin = 14;
+      var headerH = 21;
+      var useCustomFont = !!fontBase64;
 
       if (fontBase64) {
         try {
-          doc.addFileToVFS(FONT_FILE, fontBase64);
-          doc.addFont(FONT_FILE, FONT_DISPLAY_NAME, "normal");
-          doc.setFont(FONT_DISPLAY_NAME, "normal");
-        } catch (fontErr) {}
+          doc.addFileToVFS(FONT_FILE_REGULAR, fontBase64);
+          doc.addFont(FONT_FILE_REGULAR, FONT_REGULAR, "normal");
+          doc.setFont(FONT_REGULAR, "normal");
+        } catch (err) {}
       }
-      var useCustomFont = !!fontBase64;
+      if (fontBase64Bold) {
+        try {
+          doc.addFileToVFS(FONT_FILE_BOLD, fontBase64Bold);
+          doc.addFont(FONT_FILE_BOLD, FONT_BOLD, "bold");
+        } catch (err) {}
+      }
 
-      var pageW = doc.internal.pageSize.getWidth();
-      var pageH = doc.internal.pageSize.getHeight();
-      var margin = 18;
-      var contentW = pageW - margin * 2;
-      var y = margin;
-
-      // Load logo as base64 for embedding
       var logoData = null;
+      var logoDisplay = null;
       if (logoUrl) {
         try {
           var logoRes = await fetch(logoUrl);
@@ -63,65 +118,77 @@
             r.readAsDataURL(logoBlob);
           });
           if (logoBase64) logoData = logoBase64;
-        } catch (err) {}
+          var logoBmp = await createImageBitmap(logoBlob);
+          var lw = logoBmp.width;
+          var lh = logoBmp.height;
+          logoBmp.close();
+          var logoFit = fitInBox(lw, lh, 24, 16);
+          logoDisplay = { w: logoFit.w, h: logoFit.h, x: logoFit.x, y: logoFit.y };
+        } catch (err) {
+          if (logoData) logoDisplay = { w: 16, h: 16, x: 0, y: 0 };
+        }
       }
 
-      postProgress(2);
+      postProgress(3);
 
-      // Modern header: dark bar with logo + category name
-      doc.setFillColor(25, 25, 35);
-      doc.rect(0, 0, pageW, 42, "F");
-      doc.setTextColor(255, 255, 255);
-      var headerY = 42;
-      var logoInHeaderW = 0;
-      if (logoData) {
-        var lw = 36;
-        var lh = Math.min(24, (lw * 3) / 4);
-        var logoFormat = logoData.indexOf("png") !== -1 ? "PNG" : "JPEG";
-        doc.addImage(logoData, logoFormat, margin, (headerY - lh) / 2, lw, lh);
-        logoInHeaderW = lw + 10;
+      var productsPerPage = 9;
+      var cols = 3;
+      var gap = 3;
+      var contentTop = headerH + 10;
+      var cardW = (pageW - margin * 2 - gap * (cols - 1)) / cols;
+      var imgSize = cardW;
+      var textBlockH = 20;
+      var cardH = imgSize + textBlockH;
+      var rowH = cardH + gap;
+
+      function drawPageHeader() {
+        drawHeader(doc, {
+          pageW: pageW,
+          margin: margin,
+          headerH: headerH,
+          logoData: logoData,
+          logoDisplay: logoDisplay,
+          categoryName: categoryName,
+          useCustomFont: useCustomFont,
+        });
       }
-      if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal");
-      else doc.setFont("helvetica", "bold");
-      doc.setFontSize(20);
-      doc.text(categoryName, margin + logoInHeaderW, 26);
-      if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal");
-      else doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      doc.text("Ürün Kataloğu", margin + logoInHeaderW, 34);
-      doc.setTextColor(0, 0, 0);
-      y = 52;
-
-      postProgress(5);
-
-      var productsPerPage = 8;
-      var cardH = 38;
-      var gap = 6;
-      var imgSize = 28;
-      var col1 = margin;
-      var col2 = margin + contentW / 2 + gap / 2;
-      var colW = contentW / 2 - gap / 2;
 
       for (var i = 0; i < products.length; i++) {
-        var row = i % productsPerPage;
-        if (row === 0 && i > 0) {
-          doc.addPage();
-          y = margin;
+        var idx = i % productsPerPage;
+        if (idx === 0) {
+          if (i > 0) {
+            doc.addPage();
+            drawPageHeader();
+          } else {
+            drawPageHeader();
+          }
         }
-        var col = (i % 2) === 0 ? col1 : col2;
-        var rowY = y + Math.floor(row / 2) * (cardH + gap);
-        var cardX = col;
-        var cardY = rowY;
 
-        doc.setDrawColor(230, 230, 235);
-        doc.setLineWidth(0.3);
-        doc.setFillColor(248, 248, 252);
-        doc.rect(cardX, cardY, colW, cardH, "FD");
-
-        var imgX = cardX + 4;
-        var imgY = cardY + (cardH - imgSize) / 2;
+        var col = idx % cols;
+        var row = Math.floor(idx / cols);
+        var cardX = margin + col * (cardW + gap);
+        var cardY = contentTop + row * rowH;
         var product = products[i];
+
+        var imgX = cardX;
+        var imgY = cardY;
+        var radius = 2;
+        var borderMm = 0.35;
+        doc.setFillColor(255, 255, 255);
+        if (doc.roundedRect) {
+          doc.roundedRect(imgX, imgY, imgSize, imgSize, radius, radius, "F");
+          doc.setDrawColor(218, 218, 230);
+          doc.setLineWidth(borderMm);
+          doc.roundedRect(imgX, imgY, imgSize, imgSize, radius, radius, "S");
+        } else {
+          doc.rect(imgX, imgY, imgSize, imgSize, "F");
+          doc.setDrawColor(218, 218, 230);
+          doc.setLineWidth(borderMm);
+          doc.rect(imgX, imgY, imgSize, imgSize, "S");
+        }
+
         var hasImage = product.image && String(product.image).trim();
+        var imageDrawn = false;
         if (hasImage) {
           try {
             var imgRes = await fetch(product.image);
@@ -136,43 +203,55 @@
               r.readAsDataURL(imgBlob);
             });
             if (imgBase64) {
+              var drawX = imgX;
+              var drawY = imgY;
+              var drawW = imgSize;
+              var drawH = imgSize;
+              try {
+                var imgBmp = await createImageBitmap(imgBlob);
+                var iw = imgBmp.width;
+                var ih = imgBmp.height;
+                imgBmp.close();
+                if (iw && ih) {
+                  var fit = fitInBox(iw, ih, imgSize, imgSize);
+                  drawX = imgX + fit.x;
+                  drawY = imgY + fit.y;
+                  drawW = fit.w;
+                  drawH = fit.h;
+                }
+              } catch (err) {}
               var imgFmt = imgBase64.indexOf("png") !== -1 ? "PNG" : "JPEG";
-              doc.addImage(imgBase64, imgFmt, imgX, imgY, imgSize, imgSize);
+              doc.addImage(imgBase64, imgFmt, drawX, drawY, drawW, drawH);
+              imageDrawn = true;
             }
-          } catch (err) {
-            doc.setFillColor(240, 240, 245);
-            doc.rect(imgX, imgY, imgSize, imgSize, "F");
-            doc.setFontSize(8);
-            if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal"); else doc.setFont("helvetica", "normal");
-            doc.setTextColor(160, 160, 170);
-            doc.text("Resim yok", imgX + imgSize / 2 - 5, imgY + imgSize / 2 + 1);
-            doc.setTextColor(0, 0, 0);
-          }
-        } else {
-          doc.setFillColor(240, 240, 245);
-          doc.rect(imgX, imgY, imgSize, imgSize, "F");
-          doc.setFontSize(8);
-          if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal"); else doc.setFont("helvetica", "normal");
-          doc.setTextColor(160, 160, 170);
-          doc.text("Resim yok", imgX + imgSize / 2 - 5, imgY + imgSize / 2 + 1);
+          } catch (err) {}
+        }
+        if (!imageDrawn) {
+          if (useCustomFont) doc.setFont(FONT_REGULAR, "normal");
+          else doc.setFont("helvetica", "normal");
+          doc.setFontSize(9);
+          doc.setTextColor(200, 200, 210);
+          doc.text("—", imgX + imgSize / 2, imgY + imgSize / 2 + 1, { align: "center" });
           doc.setTextColor(0, 0, 0);
         }
 
-        var textX = imgX + imgSize + 5;
-        var textW = colW - (textX - cardX) - 4;
-        if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal"); else doc.setFont("helvetica", "bold");
-        doc.setFontSize(9);
-        doc.setTextColor(30, 30, 40);
-        var nameLines = doc.splitTextToSize(product.name || "—", textW);
-        var nameH = Math.min(2, nameLines.length) * 4;
-        doc.text(nameLines.slice(0, 2), textX, cardY + 8);
-        if (useCustomFont) doc.setFont(FONT_DISPLAY_NAME, "normal"); else doc.setFont("helvetica", "normal");
-        doc.setFontSize(10);
-        doc.setTextColor(80, 70, 180);
-        doc.text(formatPrice(product.price), textX, cardY + cardH - 6);
-        doc.setTextColor(0, 0, 0);
+        var imageToPriceGap = 8;
+        var textY = imgY + imgSize + imageToPriceGap;
+        if (useCustomFont) doc.setFont(FONT_BOLD, "bold");
+        else doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.setTextColor(25, 25, 35);
+        doc.text(formatPriceTRY(product.price), cardX, textY, {
+          maxWidth: cardW,
+        });
+        if (useCustomFont) doc.setFont(FONT_REGULAR, "normal");
+        else doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(80, 80, 95);
+        var nameLines = doc.splitTextToSize(product.name || "—", cardW);
+        doc.text(nameLines.slice(0, 2), cardX, textY + 7, { maxWidth: cardW });
 
-        postProgress(5 + (95 * (i + 1)) / products.length);
+        postProgress(5 + (92 * (i + 1)) / products.length);
       }
 
       postProgress(98);

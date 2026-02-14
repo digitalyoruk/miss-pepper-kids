@@ -151,33 +151,50 @@ export function PdfCatalogContent() {
     setIsGenerating(true);
     setProgress(0);
 
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const logoUrl = origin ? `${origin}${LOGO_URL}` : LOGO_URL;
+
     let fontBase64 = "";
+    let fontBase64Bold = "";
     try {
-      const fontRes = await fetch("/fonts/DMSans-Regular.ttf");
-      const fontBlob = await fontRes.blob();
-      fontBase64 = await new Promise<string>((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => {
-          const result = r.result;
-          if (typeof result === "string") {
-            const base64 = result.replace(/^data:[^;]+;base64,/, "");
-            resolve(base64);
-          } else {
-            resolve("");
-          }
-        };
-        r.onerror = () => reject(r.error);
-        r.readAsDataURL(fontBlob);
+      const [regularRes, boldRes] = await Promise.all([
+        fetch("/fonts/DMSans-Regular.ttf"),
+        fetch("/fonts/DMSans-Bold.ttf"),
+      ]);
+      const toBase64 = (blob: Blob) =>
+        new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => {
+            const result = r.result;
+            resolve(
+              typeof result === "string" ? result.replace(/^data:[^;]+;base64,/, "") : ""
+            );
+          };
+          r.onerror = () => reject(r.error);
+          r.readAsDataURL(blob);
+        });
+      const [regularBlob, boldBlob] = await Promise.all([regularRes.blob(), boldRes.blob()]);
+      fontBase64 = await toBase64(regularBlob);
+      fontBase64Bold = await toBase64(boldBlob);
+    } catch {
+      // PDF will fall back to helvetica
+    }
+
+    let logoAspect: number | null = null;
+    try {
+      logoAspect = await new Promise<number | null>((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () =>
+          resolve(img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : null);
+        img.onerror = () => resolve(null);
+        img.src = logoUrl;
       });
     } catch {
-      // PDF will fall back to helvetica (Turkish chars may not render)
+      // use default logo size
     }
 
     const worker = new Worker("/pdf-catalog-worker.js");
-    const origin =
-      typeof window !== "undefined" ? window.location.origin : "";
-    const logoUrl = origin ? `${origin}${LOGO_URL}` : LOGO_URL;
-
     worker.onmessage = (e: MessageEvent) => {
       const data = e.data;
       if (data.type === "progress") {
@@ -203,7 +220,9 @@ export function PdfCatalogContent() {
       products: selectedProducts,
       categoryName,
       logoUrl,
+      logoAspect,
       fontBase64,
+      fontBase64Bold,
     });
   };
 
