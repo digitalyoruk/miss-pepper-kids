@@ -15,14 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import Pagination from "@/components/pagination";
 import {
   Dialog,
   DialogContent,
@@ -363,64 +356,12 @@ export function UrunlerContent({
                 ? "0 ürün"
                 : `${from}-${to} / ${totalCount} ürün`}
             </p>
-            <Pagination className="w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={
-                      page <= 1
-                        ? buildPageUrl(1, q, kategori, sort)
-                        : buildPageUrl(page - 1, q, kategori, sort)
-                    }
-                    aria-disabled={page <= 1}
-                    className={
-                      page <= 1 ? "pointer-events-none opacity-50" : undefined
-                    }
-                  />
-                </PaginationItem>
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => {
-                    if (totalPages <= 7) return true;
-                    if (p === 1 || p === totalPages) return true;
-                    if (Math.abs(p - page) <= 1) return true;
-                    return false;
-                  })
-                  .map((p, idx, arr) => (
-                    <Fragment key={p}>
-                      {idx > 0 && arr[idx - 1] !== p - 1 ? (
-                        <PaginationItem>
-                          <span className="flex h-9 w-9 items-center justify-center px-1 text-muted-foreground">
-                            …
-                          </span>
-                        </PaginationItem>
-                      ) : null}
-                      <PaginationItem>
-                        <PaginationLink
-                          href={buildPageUrl(p, q, kategori, sort)}
-                          isActive={p === page}
-                        >
-                          {p}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </Fragment>
-                  ))}
-                <PaginationItem>
-                  <PaginationNext
-                    href={
-                      page >= totalPages
-                        ? buildPageUrl(totalPages, q, kategori, sort)
-                        : buildPageUrl(page + 1, q, kategori, sort)
-                    }
-                    aria-disabled={page >= totalPages}
-                    className={
-                      page >= totalPages
-                        ? "pointer-events-none opacity-50"
-                        : undefined
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <Pagination
+              className="w-fit"
+              currentPage={page}
+              totalPages={totalPages}
+              getPageUrl={(p) => buildPageUrl(p, q, kategori, sort)}
+            />
           </div>
         </>
       )}

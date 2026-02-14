@@ -1,15 +1,7 @@
-import { Fragment } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getOrdersList } from "@/lib/actions/orders";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import Pagination from "@/components/pagination";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrdersTable } from "@/app/(dashboard)/panel/components/orders-table";
 import { PanelOrdersSearch } from "@/app/(dashboard)/panel/components/panel-orders-search";
@@ -71,62 +63,12 @@ export default async function DashboardPage({ searchParams }: PanelPageProps) {
                 ? "0 sipariş"
                 : `${from}-${to} / ${totalCount} sipariş`}
             </p>
-            <Pagination className="w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={currentPage <= 1 ? buildPageUrl(1, q) : buildPageUrl(currentPage - 1, q)}
-                    aria-disabled={currentPage <= 1}
-                    className={
-                      currentPage <= 1
-                        ? "pointer-events-none opacity-50"
-                        : undefined
-                    }
-                  />
-                </PaginationItem>
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => {
-                    if (totalPages <= 7) return true;
-                    if (p === 1 || p === totalPages) return true;
-                    if (Math.abs(p - currentPage) <= 1) return true;
-                    return false;
-                  })
-                  .map((p, idx, arr) => (
-                    <Fragment key={p}>
-                      {idx > 0 && arr[idx - 1] !== p - 1 ? (
-                        <PaginationItem>
-                          <span className="flex h-9 w-9 items-center justify-center px-1 text-muted-foreground">
-                            …
-                          </span>
-                        </PaginationItem>
-                      ) : null}
-                      <PaginationItem>
-                        <PaginationLink
-                          href={buildPageUrl(p, q)}
-                          isActive={p === currentPage}
-                        >
-                          {p}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </Fragment>
-                  ))}
-                <PaginationItem>
-                  <PaginationNext
-                    href={
-                      currentPage >= totalPages
-                        ? buildPageUrl(totalPages, q)
-                        : buildPageUrl(currentPage + 1, q)
-                    }
-                    aria-disabled={currentPage >= totalPages}
-                    className={
-                      currentPage >= totalPages
-                        ? "pointer-events-none opacity-50"
-                        : undefined
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <Pagination
+              className="w-fit"
+              currentPage={currentPage}
+              totalPages={totalPages}
+              getPageUrl={(p) => buildPageUrl(p, q)}
+            />
           </div>
         </>
       )}

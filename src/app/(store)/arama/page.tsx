@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { product } from "@/db/schema";
 import { and, isNull, sql } from "drizzle-orm";
 import ProductCard from "@/components/product-card";
-import Pagination from "@/components/pagination";
+import Pagination from "@/components/store-pagination";
 import { ProductSortSelect } from "@/components/product-sort-select";
 import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
 import { toTurkishSearchPattern } from "@/lib/turkish-search";
