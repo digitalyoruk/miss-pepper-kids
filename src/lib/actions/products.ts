@@ -17,6 +17,55 @@ export async function getProductsByIds(ids: string[]) {
   return rows;
 }
 
+const PDF_CATALOG_MAX_PRODUCTS = 1000;
+
+/** Products for PDF catalog: filter by category + search, optional sort, up to limit */
+export async function getProductsForPdfCatalog(opts: {
+  categoryId?: string;
+  q?: string;
+  sort?: string;
+}): Promise<ProductListItem[]> {
+  const searchQuery = (opts.q ?? "").trim();
+  const categoryId = (opts.categoryId ?? "").trim() || undefined;
+  const sort = parseSort(opts.sort);
+
+  const conditions = [isNull(product.deletedAt)];
+  if (searchQuery) {
+    const pattern = toTurkishSearchPattern(searchQuery);
+    conditions.push(sql`${turkishNormalizeSql} ILIKE ${pattern}`);
+  }
+  if (categoryId) {
+    conditions.push(eq(product.categoryId, categoryId));
+  }
+  const whereClause = and(...conditions);
+
+  const rows = await db
+    .select({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      price: product.price,
+      image: product.image,
+      categoryId: product.categoryId,
+      categoryName: category.name,
+    })
+    .from(product)
+    .leftJoin(category, and(eq(product.categoryId, category.id), isNull(category.deletedAt)))
+    .where(whereClause)
+    .orderBy(...getProductOrderBy(sort))
+    .limit(PDF_CATALOG_MAX_PRODUCTS);
+
+  return rows.map((p) => ({
+    id: p.id,
+    name: p.name,
+    slug: p.slug,
+    price: String(p.price),
+    image: p.image,
+    categoryId: p.categoryId,
+    categoryName: p.categoryName ?? null,
+  }));
+}
+
 const PAGE_SIZE_DEFAULT = 10;
 
 export type ProductListItem = {
