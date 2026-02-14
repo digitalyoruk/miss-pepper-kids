@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useQueryState, parseAsString, parseAsInteger } from "nuqs";
-import { FileText, Loader2, Search } from "lucide-react";
+import { FileText, ImageDown, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -142,7 +142,7 @@ export function PdfCatalogContent() {
       ? categories.find((c) => c.id === categoryId)!.name
       : "Tüm Ürünler";
 
-  const handleGenerate = async () => {
+  async function runPdfGeneration(onDone: (blob: Blob) => void) {
     if (selectedProducts.length === 0) {
       setError("En az bir ürün seçin.");
       return;
@@ -200,9 +200,7 @@ export function PdfCatalogContent() {
       if (data.type === "progress") {
         setProgress(data.value ?? 0);
       } else if (data.type === "done" && data.blob) {
-        const url = URL.createObjectURL(data.blob);
-        window.open(url, "_blank", "noopener,noreferrer");
-        URL.revokeObjectURL(url);
+        onDone(data.blob as Blob);
         setIsGenerating(false);
         setProgress(100);
       } else if (data.type === "error") {
@@ -223,6 +221,60 @@ export function PdfCatalogContent() {
       logoAspect,
       fontBase64,
       fontBase64Bold,
+    });
+  }
+
+  const handleGenerate = () => {
+    runPdfGeneration((blob) => {
+      const url = URL.createObjectURL(blob);
+      window.open(url, "_blank", "noopener,noreferrer");
+      URL.revokeObjectURL(url);
+    });
+  };
+
+  async function convertPdfToImagesAndDownload(blob: Blob) {
+    try {
+      const pdfjsLib = await import("pdfjs-dist");
+      if (!pdfjsLib.GlobalWorkerOptions.workerSrc) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.mjs`;
+      }
+      const data = await blob.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data }).promise;
+      const numPages = pdf.numPages;
+      const scale = 2;
+
+      for (let i = 1; i <= numPages; i++) {
+        setProgress(85 + Math.round((15 * i) / numPages));
+        const page = await pdf.getPage(i);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement("canvas");
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+        const renderTask = page.render({
+          canvasContext: ctx,
+          canvas,
+          viewport,
+          intent: "display",
+        });
+        await renderTask.promise;
+        const link = document.createElement("a");
+        link.download = `katalog-sayfa-${i}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Resimlere dönüştürülemedi.");
+    } finally {
+      setIsGenerating(false);
+      setProgress(100);
+    }
+  }
+
+  const handleDownloadAsImages = () => {
+    runPdfGeneration((blob) => {
+      convertPdfToImagesAndDownload(blob);
     });
   };
 
@@ -379,21 +431,33 @@ export function PdfCatalogContent() {
                 </p>
               </div>
 
-              <Button
-                type="button"
-                className="w-full"
-                onClick={handleGenerate}
-                disabled={isGenerating || selectedProducts.length === 0}
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    PDF oluşturuluyor...
-                  </>
-                ) : (
-                  "PDF Katalog Oluştur"
-                )}
-              </Button>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  className="flex-1"
+                  onClick={handleGenerate}
+                  disabled={isGenerating || selectedProducts.length === 0}
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      PDF oluşturuluyor...
+                    </>
+                  ) : (
+                    "PDF Katalog Oluştur"
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={handleDownloadAsImages}
+                  disabled={isGenerating || selectedProducts.length === 0}
+                >
+                  <ImageDown className="h-4 w-4" />
+                  Resim olarak indir
+                </Button>
+              </div>
             </>
           )}
 
