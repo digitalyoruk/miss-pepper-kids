@@ -1,17 +1,10 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import Pagination from "@/components/pagination";
 import { CategorySheet } from "./category-sheet";
 import type { CategoryListItem } from "@/lib/actions/categories";
 import { TbPlus } from "react-icons/tb";
@@ -86,7 +79,7 @@ export function KategorilerContent({
                   <tbody>
                     {categories.map((cat) => (
                       <tr key={cat.id} className="border-b border-border last:border-0">
-                        <td className="p-3 font-medium">{cat.name}</td>
+                        <td className="p-3 font-medium text-sm">{cat.name}</td>
                         <td className="p-3">
                           <Button
                             variant="outline"
@@ -107,66 +100,18 @@ export function KategorilerContent({
             </CardContent>
           </Card>
 
-          <div className="mt-4 flex flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground w-full">
+          <div className="mt-4 flex flex-col items-center gap-4 md:flex-row md:items-center md:justify-between">
+            <p className="text-sm text-muted-foreground text-center md:w-full md:text-left">
               {totalCount === 0
                 ? "0 kategori"
                 : `${from}-${to} / ${totalCount} kategori`}
             </p>
-            <Pagination className="w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={page <= 1 ? buildPageUrl(1) : buildPageUrl(page - 1)}
-                    aria-disabled={page <= 1}
-                    className={
-                      page <= 1 ? "pointer-events-none opacity-50" : undefined
-                    }
-                  />
-                </PaginationItem>
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => {
-                    if (totalPages <= 7) return true;
-                    if (p === 1 || p === totalPages) return true;
-                    if (Math.abs(p - page) <= 1) return true;
-                    return false;
-                  })
-                  .map((p, idx, arr) => (
-                    <Fragment key={p}>
-                      {idx > 0 && arr[idx - 1] !== p - 1 ? (
-                        <PaginationItem>
-                          <span className="flex h-9 w-9 items-center justify-center px-1 text-muted-foreground">
-                            …
-                          </span>
-                        </PaginationItem>
-                      ) : null}
-                      <PaginationItem>
-                        <PaginationLink
-                          href={buildPageUrl(p)}
-                          isActive={p === page}
-                        >
-                          {p}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </Fragment>
-                  ))}
-                <PaginationItem>
-                  <PaginationNext
-                    href={
-                      page >= totalPages
-                        ? buildPageUrl(totalPages)
-                        : buildPageUrl(page + 1)
-                    }
-                    aria-disabled={page >= totalPages}
-                    className={
-                      page >= totalPages
-                        ? "pointer-events-none opacity-50"
-                        : undefined
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <Pagination
+              className="w-fit"
+              currentPage={page}
+              totalPages={totalPages}
+              getPageUrl={buildPageUrl}
+            />
           </div>
         </>
       )}

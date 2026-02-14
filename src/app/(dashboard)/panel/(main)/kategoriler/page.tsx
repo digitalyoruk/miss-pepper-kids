@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCategoriesForPanel } from "@/lib/actions/categories";
-import { KategorilerContent } from "./kategoriler-content";
+import { KategorilerContent } from "../../components/kategoriler-content";
 
 const PAGE_SIZE = 10;
 

@@ -57,18 +57,83 @@ export function OrdersTable({ orders }: OrdersTableProps) {
     }
   }, [orderToDelete, router]);
 
+  const formatOrderDate = (date: string) =>
+    new Date(date).toLocaleDateString("tr-TR", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
   return (
     <>
-      <div className="overflow-x-auto">
+      {/* Mobile: cards */}
+      <div className="md:hidden space-y-3">
+        {orders.map((order) => (
+          <article
+            key={order.id}
+            role="button"
+            tabIndex={0}
+            onClick={() => openModal(order.reference_number)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openModal(order.reference_number);
+              }
+            }}
+            className="rounded-lg border border-border bg-card p-4 hover:bg-muted/20 active:bg-muted/30 transition-colors cursor-pointer text-left"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="font-mono font-semibold text-sm truncate">
+                  {order.reference_number}
+                </p>
+                <p className="font-medium truncate">{order.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  <a
+                    href={`tel:${order.phone}`}
+                    className="text-primary hover:underline"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    {order.phone}
+                  </a>
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {formatOrderDate(order.created_at)}
+                </p>
+              </div>
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={(e) => handleDeleteClick(e, order)}
+                  title="Siparişi sil"
+                  aria-label="Siparişi sil"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+                <div className="text-right">
+                  <p className="text-sm font-medium">{formatPrice(order.total_price)}</p>
+                  <p className="text-xs text-muted-foreground">{order.item_count} adet</p>
+                </div>
+              </div>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      {/* Desktop: table */}
+      <div className="hidden md:block overflow-x-auto border border-border rounded-lg">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-border bg-muted/50">
               <th className="px-4 py-3 font-medium">Referans</th>
               <th className="px-4 py-3 font-medium">Firma / İsim</th>
               <th className="px-4 py-3 font-medium">Telefon</th>
-              <th className="px-4 py-3 font-medium hidden sm:table-cell">
-                Tarih
-              </th>
+              <th className="px-4 py-3 font-medium">Tarih</th>
               <th className="px-4 py-3 font-medium text-right">Adet</th>
               <th className="px-4 py-3 font-medium text-right">Toplam</th>
               <th className="px-4 py-3 w-10" aria-label="Sil" />
@@ -103,14 +168,8 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                     {order.phone}
                   </a>
                 </td>
-                <td className="px-4 py-3 hidden sm:table-cell text-muted-foreground text-sm">
-                  {new Date(order.created_at).toLocaleDateString("tr-TR", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
+                <td className="px-4 py-3 text-muted-foreground text-sm">
+                  {formatOrderDate(order.created_at)}
                 </td>
                 <td className="px-4 py-3 text-right">{order.item_count}</td>
                 <td className="px-4 py-3 text-right font-medium">
@@ -142,7 +201,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
       />
 
       <Dialog open={!!orderToDelete} onOpenChange={(o) => !o && closeDeleteDialog()}>
-        <DialogContent showClose={!deleting}>
+        <DialogContent showClose={!deleting} className="max-w-[90vw] w-md">
           <DialogHeader>
             <DialogTitle>Emin misiniz?</DialogTitle>
             <DialogDescription>

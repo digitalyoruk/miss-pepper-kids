@@ -3,7 +3,7 @@ import { category, product } from "@/db/schema";
 import { eq, isNull, and, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/product-card";
-import Pagination from "@/components/pagination";
+import Pagination from "@/components/store-pagination";
 import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
 
 const ITEMS_PER_PAGE = 60;

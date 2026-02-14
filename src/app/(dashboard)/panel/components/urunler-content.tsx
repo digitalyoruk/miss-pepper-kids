@@ -15,14 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Pagination,
-  PaginationContent,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination";
+import Pagination from "@/components/pagination";
 import {
   Dialog,
   DialogContent,
@@ -235,139 +228,140 @@ export function UrunlerContent({
         </Card>
       ) : (
         <>
-          <Card className="border-border">
-            <CardContent className="p-0">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left">
-                  <thead>
-                    <tr className="border-b border-border bg-muted/50">
-                      <th className="p-3 font-medium">Görsel</th>
-                      <th className="p-3 font-medium">İsim</th>
-                      <th className="p-3 font-medium">Kategori</th>
-                      <th className="p-3 font-medium">Fiyat</th>
-                      <th className="p-3 font-medium w-[100px]">İşlemler</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {products.map((prod) => (
-                      <tr key={prod.id} className="border-b border-border last:border-0">
-                        <td className="p-3">
-                          <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
-                            <Image
-                              src={
-                                failedImageIds.has(prod.id)
-                                  ? "/placeholder.svg"
-                                  : prod.image ?? "/placeholder.svg"
-                              }
-                              alt=""
-                              fill
-                              className="object-cover"
-                              unoptimized
-                              onError={() =>
-                                setFailedImageIds((prev) => new Set(prev).add(prod.id))
-                              }
-                            />
-                          </div>
-                        </td>
-                        <td className="p-3 font-medium">{prod.name}</td>
-                        <td className="p-3 text-muted-foreground">
-                          {prod.categoryName ?? "—"}
-                        </td>
-                        <td className="p-3">{formatPrice(prod.price)}</td>
-                        <td className="p-3">
-                          <div className="flex items-center gap-1">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8"
-                              onClick={() => setEditingProduct(prod)}
-                              aria-label={`${prod.name} düzenle`}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-                              onClick={() => setDeleteConfirmProduct(prod)}
-                              aria-label={`${prod.name} sil`}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </CardContent>
-          </Card>
+          {/* Mobile: cards */}
+          <div className="md:hidden space-y-3">
+            {products.map((prod) => (
+              <article
+                key={prod.id}
+                className="rounded-lg border border-border bg-card p-4 hover:bg-muted/20 active:bg-muted/30 transition-colors text-left"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="relative h-14 w-14 shrink-0 rounded overflow-hidden bg-muted">
+                    <Image
+                      src={
+                        failedImageIds.has(prod.id)
+                          ? "/placeholder.svg"
+                          : prod.image ?? "/placeholder.svg"
+                      }
+                      alt=""
+                      fill
+                      className="object-cover"
+                      unoptimized
+                      onError={() =>
+                        setFailedImageIds((prev) => new Set(prev).add(prod.id))
+                      }
+                    />
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      onClick={() => setEditingProduct(prod)}
+                      aria-label={`${prod.name} düzenle`}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                      onClick={() => setDeleteConfirmProduct(prod)}
+                      aria-label={`${prod.name} sil`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-1">
+                  <p className="font-medium truncate">{prod.name}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {prod.categoryName ?? "—"}
+                  </p>
+                  <p className="text-sm font-medium">{formatPrice(prod.price)}</p>
+                </div>
+              </article>
+            ))}
+          </div>
 
-          <div className="mt-4 flex flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground w-full">
+          {/* Desktop: table */}
+          <div className="hidden md:block overflow-x-auto border border-border rounded-lg">
+            <table className="w-full text-left">
+              <thead>
+                <tr className="border-b border-border bg-muted/50">
+                  <th className="p-3 font-medium">Görsel</th>
+                  <th className="p-3 font-medium">İsim</th>
+                  <th className="p-3 font-medium">Kategori</th>
+                  <th className="p-3 font-medium">Fiyat</th>
+                  <th className="p-3 font-medium w-[100px]">İşlemler</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((prod) => (
+                  <tr key={prod.id} className="border-b border-border last:border-0">
+                    <td className="p-3">
+                      <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
+                        <Image
+                          src={
+                            failedImageIds.has(prod.id)
+                              ? "/placeholder.svg"
+                              : prod.image ?? "/placeholder.svg"
+                          }
+                          alt=""
+                          fill
+                          className="object-cover"
+                          unoptimized
+                          onError={() =>
+                            setFailedImageIds((prev) => new Set(prev).add(prod.id))
+                          }
+                        />
+                      </div>
+                    </td>
+                    <td className="p-3 font-medium">{prod.name}</td>
+                    <td className="p-3 text-muted-foreground">
+                      {prod.categoryName ?? "—"}
+                    </td>
+                    <td className="p-3">{formatPrice(prod.price)}</td>
+                    <td className="p-3">
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => setEditingProduct(prod)}
+                          aria-label={`${prod.name} düzenle`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => setDeleteConfirmProduct(prod)}
+                          aria-label={`${prod.name} sil`}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-4 flex flex-col items-center gap-4 md:flex-row md:items-center md:justify-between">
+            <p className="text-sm text-muted-foreground text-center md:w-full md:text-left">
               {totalCount === 0
                 ? "0 ürün"
                 : `${from}-${to} / ${totalCount} ürün`}
             </p>
-            <Pagination className="w-fit">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href={
-                      page <= 1
-                        ? buildPageUrl(1, q, kategori, sort)
-                        : buildPageUrl(page - 1, q, kategori, sort)
-                    }
-                    aria-disabled={page <= 1}
-                    className={
-                      page <= 1 ? "pointer-events-none opacity-50" : undefined
-                    }
-                  />
-                </PaginationItem>
-                {Array.from({ length: totalPages }, (_, i) => i + 1)
-                  .filter((p) => {
-                    if (totalPages <= 7) return true;
-                    if (p === 1 || p === totalPages) return true;
-                    if (Math.abs(p - page) <= 1) return true;
-                    return false;
-                  })
-                  .map((p, idx, arr) => (
-                    <Fragment key={p}>
-                      {idx > 0 && arr[idx - 1] !== p - 1 ? (
-                        <PaginationItem>
-                          <span className="flex h-9 w-9 items-center justify-center px-1 text-muted-foreground">
-                            …
-                          </span>
-                        </PaginationItem>
-                      ) : null}
-                      <PaginationItem>
-                        <PaginationLink
-                          href={buildPageUrl(p, q, kategori, sort)}
-                          isActive={p === page}
-                        >
-                          {p}
-                        </PaginationLink>
-                      </PaginationItem>
-                    </Fragment>
-                  ))}
-                <PaginationItem>
-                  <PaginationNext
-                    href={
-                      page >= totalPages
-                        ? buildPageUrl(totalPages, q, kategori, sort)
-                        : buildPageUrl(page + 1, q, kategori, sort)
-                    }
-                    aria-disabled={page >= totalPages}
-                    className={
-                      page >= totalPages
-                        ? "pointer-events-none opacity-50"
-                        : undefined
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
+            <Pagination
+              className="w-fit"
+              currentPage={page}
+              totalPages={totalPages}
+              getPageUrl={(p) => buildPageUrl(p, q, kategori, sort)}
+            />
           </div>
         </>
       )}
@@ -388,7 +382,7 @@ export function UrunlerContent({
         open={!!deleteConfirmProduct}
         onOpenChange={(open) => !open && setDeleteConfirmProduct(null)}
       >
-        <DialogContent showClose={false}>
+        <DialogContent showClose={false} className="max-w-[90vw] w-md">
           <DialogHeader>
             <DialogTitle>Ürünü sil</DialogTitle>
             <DialogDescription>
@@ -399,7 +393,7 @@ export function UrunlerContent({
               ürününü silmek istediğinize emin misiniz?
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter>
+          <DialogFooter className="gap-2 sm:gap-0">
             <Button
               type="button"
               variant="outline"
