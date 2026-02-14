@@ -55,11 +55,11 @@ export function OrderDetailModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-hidden flex flex-col p-0 gap-0">
-        <DialogHeader className="px-6 pt-6 pb-4 shrink-0">
+      <DialogContent className="verflow-hidden flex flex-col p-0 gap-0 h-screen max-h-screen md:h-auto md:max-h-[90vh]">
+        <DialogHeader className="px-6 pt-6 pb-4 shrink-0 border-b border-border">
           <DialogTitle>Sipariş detayları</DialogTitle>
         </DialogHeader>
-        <div className="overflow-y-auto px-6 pb-6 flex-1 min-h-0">
+        <div className="overflow-y-auto p-6 flex-1 min-h-0">
           {loading && (
             <div className="py-12 text-center text-muted-foreground">
               Yükleniyor…

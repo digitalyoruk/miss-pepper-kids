@@ -124,8 +124,8 @@ export function ProductSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="flex flex-col overflow-y-auto">
-        <SheetHeader>
+      <SheetContent side="right" className="flex flex-col overflow-y-auto w-full">
+        <SheetHeader className="border-b border-border pb-4">
           <SheetTitle>{isEdit ? "Ürün düzenle" : "Yeni ürün"}</SheetTitle>
         </SheetHeader>
         <form
@@ -134,7 +134,7 @@ export function ProductSheet({
           className="flex flex-1 flex-col gap-4 py-4"
         >
           <div className="space-y-2">
-            <Label htmlFor="prod-category">Kategori (zorunlu)</Label>
+            <Label htmlFor="prod-category">Kategori</Label>
             <Select
               value={categoryId || ""}
               onValueChange={setCategoryId}
@@ -188,15 +188,16 @@ export function ProductSheet({
             </p>
           )}
         </form>
-        <SheetFooter>
+        <SheetFooter className="gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
+            className="w-full"
           >
             İptal
           </Button>
-          <Button form="product-form" type="submit" disabled={loading}>
+          <Button form="product-form" type="submit" disabled={loading} className="w-full">
             {loading
               ? isEdit
                 ? "Kaydediliyor…"

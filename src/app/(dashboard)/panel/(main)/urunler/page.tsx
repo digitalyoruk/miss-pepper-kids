@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getProductsForPanel } from "@/lib/actions/products";
 import { getCategoriesForSelect } from "@/lib/actions/categories";
-import { UrunlerContent } from "./urunler-content";
+import { UrunlerContent } from "../../components/urunler-content";
 
 const PAGE_SIZE = 10;
 

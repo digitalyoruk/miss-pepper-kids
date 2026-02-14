@@ -86,7 +86,7 @@ export function KategorilerContent({
                   <tbody>
                     {categories.map((cat) => (
                       <tr key={cat.id} className="border-b border-border last:border-0">
-                        <td className="p-3 font-medium">{cat.name}</td>
+                        <td className="p-3 font-medium text-sm">{cat.name}</td>
                         <td className="p-3">
                           <Button
                             variant="outline"
@@ -107,8 +107,8 @@ export function KategorilerContent({
             </CardContent>
           </Card>
 
-          <div className="mt-4 flex flex-row items-center justify-between gap-4">
-            <p className="text-sm text-muted-foreground w-full">
+          <div className="mt-4 flex flex-col items-center gap-4 md:flex-row md:items-center md:justify-between">
+            <p className="text-sm text-muted-foreground text-center md:w-full md:text-left">
               {totalCount === 0
                 ? "0 kategori"
                 : `${from}-${to} / ${totalCount} kategori`}

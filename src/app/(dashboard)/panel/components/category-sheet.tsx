@@ -81,8 +81,8 @@ export function CategorySheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent side="right" className="flex flex-col overflow-y-auto">
-        <SheetHeader>
+      <SheetContent side="right" className="flex flex-col overflow-y-auto w-full">
+        <SheetHeader className="border-b border-border pb-4">
           <SheetTitle>
             {isEdit ? "Kategori düzenle" : "Yeni kategori"}
           </SheetTitle>
@@ -125,15 +125,16 @@ export function CategorySheet({
             </p>
           )}
         </form>
-        <SheetFooter>
+        <SheetFooter className="gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={() => handleOpenChange(false)}
+            className="w-full"
           >
             İptal
           </Button>
-          <Button form="category-form" type="submit" disabled={loading}>
+          <Button form="category-form" type="submit" disabled={loading} className="w-full">
             {loading ? "Kaydediliyor…" : isEdit ? "Güncelle" : "Oluştur"}
           </Button>
         </SheetFooter>
