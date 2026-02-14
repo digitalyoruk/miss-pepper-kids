@@ -13,14 +13,28 @@ interface ProductCardProps {
   product: Product;
 }
 
+const PLACEHOLDER = "/placeholder.svg";
+
+function isValidImageUrl(url: string | null | undefined): boolean {
+  if (url == null || typeof url !== "string") return false;
+  const t = url.trim();
+  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"));
+}
+
 export default function ProductCard({ product }: ProductCardProps) {
   const productId = product.id ?? "";
   const [quantity, setQuantity] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const hasValidId = Boolean(productId);
   const [imgError, setImgError] = useState(false);
-  const imageSrc = product.image ?? "/placeholder.svg";
-  const displaySrc = imgError ? "/placeholder.svg" : imageSrc;
+  const imageSrc = isValidImageUrl(product.image) ? product.image!.trim() : PLACEHOLDER;
+  const displaySrc = imgError ? PLACEHOLDER : imageSrc;
+  const isExternalSrc = imageSrc.startsWith("http");
+
+  // Reset error state when product or image URL changes so we retry loading
+  useEffect(() => {
+    setImgError(false);
+  }, [productId, product.image]);
 
   useEffect(() => {
     setQuantity(getCartQuantity(productId));
@@ -52,6 +66,7 @@ export default function ProductCard({ product }: ProductCardProps) {
           fill
           className="object-contain"
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
+          unoptimized={isExternalSrc}
           onError={() => setImgError(true)}
         />
       </button>
