@@ -46,6 +46,7 @@ async function getCategoriesWithProductCounts(): Promise<CategoryWithImages[]> {
             sql`${product.image} IS NOT NULL`,
             isNull(product.deletedAt)
           ))
+          .orderBy(desc(product.updatedAt))
           .limit(4);
         
         return {
