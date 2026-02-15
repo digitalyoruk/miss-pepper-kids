@@ -4,7 +4,7 @@ import { Fragment, useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryState, parseAsString } from "nuqs";
-import { Search, Pencil, Trash2 } from "lucide-react";
+import { Search, Pencil, Trash2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ProductSheet } from "./product-sheet";
-import { deleteProduct, type ProductListItem } from "@/lib/actions/products";
+import { deleteProduct, cloneProduct, type ProductListItem } from "@/lib/actions/products";
 import type { CategoryListItem } from "@/lib/actions/categories";
 import {
   SORT_VALUES,
@@ -95,6 +95,9 @@ export function UrunlerContent({
   const [deleteConfirmProduct, setDeleteConfirmProduct] =
     useState<ProductListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
+  const [cloneProductItem, setCloneProductItem] = useState<ProductListItem | null>(null);
+  const [cloneTargetCategoryId, setCloneTargetCategoryId] = useState("");
+  const [cloneLoading, setCloneLoading] = useState(false);
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [kategori, setKategori] = useQueryState(
     "kategori",
@@ -147,6 +150,18 @@ export function UrunlerContent({
     setDeleteLoading(false);
     if (result.success) {
       setDeleteConfirmProduct(null);
+      router.refresh();
+    }
+  }
+
+  async function handleConfirmClone() {
+    if (!cloneProductItem || !cloneTargetCategoryId) return;
+    setCloneLoading(true);
+    const result = await cloneProduct(cloneProductItem.id, cloneTargetCategoryId);
+    setCloneLoading(false);
+    if (result.success) {
+      setCloneProductItem(null);
+      setCloneTargetCategoryId("");
       router.refresh();
     }
   }
@@ -265,6 +280,18 @@ export function UrunlerContent({
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-9 w-9"
+                      onClick={() => {
+                        setCloneProductItem(prod);
+                        setCloneTargetCategoryId("");
+                      }}
+                      aria-label={`${prod.name} kopyala`}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
                       onClick={() => setDeleteConfirmProduct(prod)}
                       aria-label={`${prod.name} sil`}
@@ -293,7 +320,7 @@ export function UrunlerContent({
                   <th className="p-3 font-medium">İsim</th>
                   <th className="p-3 font-medium">Kategori</th>
                   <th className="p-3 font-medium">Fiyat</th>
-                  <th className="p-3 font-medium w-[100px]">İşlemler</th>
+                  <th className="p-3 font-medium w-[130px]">İşlemler</th>
                 </tr>
               </thead>
               <tbody>
@@ -332,6 +359,18 @@ export function UrunlerContent({
                           aria-label={`${prod.name} düzenle`}
                         >
                           <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8"
+                          onClick={() => {
+                            setCloneProductItem(prod);
+                            setCloneTargetCategoryId("");
+                          }}
+                          aria-label={`${prod.name} kopyala`}
+                        >
+                          <Copy className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
@@ -409,6 +448,71 @@ export function UrunlerContent({
               disabled={deleteLoading}
             >
               {deleteLoading ? "Siliniyor…" : "Sil"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={!!cloneProductItem}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCloneProductItem(null);
+            setCloneTargetCategoryId("");
+          }
+        }}
+      >
+        <DialogContent showClose={false} className="max-w-[90vw] w-md">
+          <DialogHeader>
+            <DialogTitle>Ürünü kopyala</DialogTitle>
+            <DialogDescription>
+              {cloneProductItem && (
+                <>
+                  <strong>"{cloneProductItem.name}"</strong> ürününü aşağıdaki
+                  kategoriye kopyalayacaksınız. Kopya aynı isim, fiyat ve görsele
+                  sahip olacak.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-2">
+            <label className="text-sm font-medium mb-2 block">
+              Hedef kategori
+            </label>
+            <Select
+              value={cloneTargetCategoryId}
+              onValueChange={setCloneTargetCategoryId}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Kategori seçin" />
+              </SelectTrigger>
+              <SelectContent>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setCloneProductItem(null);
+                setCloneTargetCategoryId("");
+              }}
+              disabled={cloneLoading}
+            >
+              İptal
+            </Button>
+            <Button
+              type="button"
+              onClick={handleConfirmClone}
+              disabled={!cloneTargetCategoryId || cloneLoading}
+            >
+              {cloneLoading ? "Kopyalanıyor…" : "Kopyala"}
             </Button>
           </DialogFooter>
         </DialogContent>
