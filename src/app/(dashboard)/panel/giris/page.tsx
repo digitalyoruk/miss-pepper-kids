@@ -54,8 +54,8 @@ export default function GirisPage() {
 
   if (checkingAuth) {
     return (
-      <div className="container mx-auto px-4 py-8 flex items-center justify-center min-h-screen">
-        <div className="w-full max-w-md space-y-4">
+      <div className="fixed inset-0 flex items-center justify-center bg-white z-50 w-screen h-screen">
+        <div className="w-full h-full flex items-center justify-center">
           <p>Yükleniyor...</p>
         </div>
       </div>
