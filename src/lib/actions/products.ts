@@ -285,3 +285,52 @@ export async function deleteProduct(id: string): Promise<DeleteProductResult> {
 
   return { success: true };
 }
+
+export type CloneProductResult =
+  | { success: true; id: string }
+  | { success: false; error: string };
+
+/** Clone a product into another category (same name, price, image; new slug). */
+export async function cloneProduct(
+  productId: string,
+  targetCategoryId: string
+): Promise<CloneProductResult> {
+  const [source] = await db
+    .select({
+      name: product.name,
+      slug: product.slug,
+      price: product.price,
+      image: product.image,
+    })
+    .from(product)
+    .where(and(eq(product.id, productId), isNull(product.deletedAt)))
+    .limit(1);
+
+  if (!source) return { success: false, error: "Ürün bulunamadı." };
+
+  const baseSlug = slugify(source.name) || "urun";
+  const copySuffix = "-kopya";
+  const existingSlugs = new Set(
+    (
+      await db
+        .select({ slug: product.slug })
+        .from(product)
+        .where(isNull(product.deletedAt))
+    ).map((r) => r.slug)
+  );
+  const uniqueSlug = ensureUniqueSlug(baseSlug + copySuffix, existingSlugs);
+
+  const [inserted] = await db
+    .insert(product)
+    .values({
+      name: source.name,
+      slug: uniqueSlug,
+      price: source.price,
+      image: source.image,
+      categoryId: targetCategoryId || null,
+    })
+    .returning({ id: product.id });
+
+  if (!inserted) return { success: false, error: "Ürün kopyalanamadı." };
+  return { success: true, id: inserted.id };
+}
