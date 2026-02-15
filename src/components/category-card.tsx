@@ -59,21 +59,25 @@ export default function CategoryCard({
         {/* Images + product count - aligned to bottom */}
         <div className="flex flex-col items-center gap-3 mt-auto">
           <div className="flex items-center justify-center -space-x-1.5 sm:-space-x-2">
-            {imagesToShow.map((img, idx) => (
+            {imagesToShow.map((img, idx) => {
+              const src = getImageSrc(img, idx);
+              return (
               <div
                 key={idx}
                 className="relative w-14 h-14 sm:w-20 sm:h-20 rounded-full border-2 border-gray-200 overflow-hidden bg-gray-100 flex-shrink-0"
               >
                 <Image
-                  src={getImageSrc(img, idx)}
+                  src={src}
                   alt={`${name} ürün ${idx + 1}`}
                   fill
                   className="object-cover"
                   sizes="(max-width: 640px) 56px, 80px"
+                  unoptimized={src.startsWith("http")}
                   onError={() => handleImageError(idx)}
                 />
               </div>
-            ))}
+            );
+            })}
           </div>
           <p className="text-sm text-gray-600 text-center mt-4">
             {productCount} {productCount === 1 ? "ürün" : "ürün"}
