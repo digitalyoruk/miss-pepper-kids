@@ -39,7 +39,6 @@ export function ProductSheet({
 }: ProductSheetProps) {
   const router = useRouter();
   const [name, setName] = useState("");
-  const [slug, setSlug] = useState("");
   const [price, setPrice] = useState("");
   const [categoryId, setCategoryId] = useState<string>("");
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -69,7 +68,6 @@ export function ProductSheet({
   useEffect(() => {
     if (open) {
       setName(editing?.name ?? "");
-      setSlug(editing?.slug ?? "");
       setPrice(editing?.price ?? "");
       setCategoryId(editing?.categoryId ?? "");
       setImageFile(null);
@@ -79,7 +77,6 @@ export function ProductSheet({
     open,
     editing?.id,
     editing?.name,
-    editing?.slug,
     editing?.price,
     editing?.categoryId,
   ]);
@@ -104,7 +101,6 @@ export function ProductSheet({
     setLoading(true);
     const formData = new FormData();
     formData.set("name", name);
-    formData.set("slug", isEdit ? slug : slug || name);
     formData.set("price", priceStr);
     formData.set("categoryId", selectedCategoryId);
     if (imageFile) formData.set("image", imageFile);

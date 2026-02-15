@@ -2,9 +2,8 @@
 
 import { db } from "@/lib/db";
 import { product, category } from "@/db/schema";
-import { and, inArray, isNull, count, eq, ne, sql } from "drizzle-orm";
+import { and, inArray, isNull, count, eq, sql } from "drizzle-orm";
 import { getProductOrderBy, parseSort } from "@/lib/sort";
-import { slugify, ensureUniqueSlug } from "@/lib/slug";
 import { uploadToMediaBucket } from "@/lib/actions/storage";
 import { toTurkishSearchPattern } from "@/lib/turkish-search";
 
@@ -43,7 +42,6 @@ export async function getProductsForPdfCatalog(opts: {
     .select({
       id: product.id,
       name: product.name,
-      slug: product.slug,
       price: product.price,
       image: product.image,
       categoryId: product.categoryId,
@@ -58,7 +56,6 @@ export async function getProductsForPdfCatalog(opts: {
   return rows.map((p) => ({
     id: p.id,
     name: p.name,
-    slug: p.slug,
     price: String(p.price),
     image: p.image,
     categoryId: p.categoryId,
@@ -71,7 +68,6 @@ const PAGE_SIZE_DEFAULT = 10;
 export type ProductListItem = {
   id: string;
   name: string;
-  slug: string;
   price: string;
   image: string | null;
   categoryId: string | null;
@@ -114,7 +110,6 @@ export async function getProductsForPanel(opts: {
     .select({
       id: product.id,
       name: product.name,
-      slug: product.slug,
       price: product.price,
       image: product.image,
       categoryId: product.categoryId,
@@ -136,7 +131,6 @@ export async function getProductsForPanel(opts: {
   const products: ProductListItem[] = productsWithCategory.map((p) => ({
     id: p.id,
     name: p.name,
-    slug: p.slug,
     price: String(p.price),
     image: p.image,
     categoryId: p.categoryId,
@@ -161,7 +155,6 @@ export async function createProduct(
   const name = (formData.get("name") as string)?.trim();
   const priceRaw = (formData.get("price") as string)?.trim();
   const categoryId = (formData.get("categoryId") as string)?.trim() || null;
-  let slug = (formData.get("slug") as string)?.trim();
   const imageFile = formData.get("image") as File | null;
 
   if (!name) return { success: false, error: "Ürün adı gerekli." };
@@ -174,22 +167,10 @@ export async function createProduct(
     imageUrl = result.url;
   }
 
-  if (!slug) slug = slugify(name) || "urun";
-  const existingSlugs = new Set(
-    (
-      await db
-        .select({ slug: product.slug })
-        .from(product)
-        .where(isNull(product.deletedAt))
-    ).map((r) => r.slug)
-  );
-  const uniqueSlug = ensureUniqueSlug(slug, existingSlugs);
-
   const [inserted] = await db
     .insert(product)
     .values({
       name,
-      slug: uniqueSlug,
       price,
       image: imageUrl,
       categoryId: categoryId || null,
@@ -209,13 +190,11 @@ export async function updateProduct(
   formData: FormData
 ): Promise<UpdateProductResult> {
   const name = (formData.get("name") as string)?.trim();
-  const slug = (formData.get("slug") as string)?.trim();
   const priceRaw = (formData.get("price") as string)?.trim();
   const categoryId = (formData.get("categoryId") as string)?.trim() || null;
   const imageFile = formData.get("image") as File | null;
 
   if (!name) return { success: false, error: "Ürün adı gerekli." };
-  if (!slug) return { success: false, error: "Slug gerekli." };
   const price = priceRaw ? String(parseFloat(priceRaw.replace(",", ".")) || 0) : "0";
 
   const existing = await db
@@ -228,17 +207,6 @@ export async function updateProduct(
     return { success: false, error: "Ürün bulunamadı." };
   }
 
-  const slugInUse = await db
-    .select({ id: product.id })
-    .from(product)
-    .where(
-      and(eq(product.slug, slug), isNull(product.deletedAt), ne(product.id, id))
-    )
-    .limit(1);
-  if (slugInUse.length > 0) {
-    return { success: false, error: "Bu slug başka bir ürün tarafından kullanılıyor." };
-  }
-
   let imageUrl: string | null | undefined = undefined;
   if (imageFile && imageFile.size > 0) {
     const result = await uploadToMediaBucket(imageFile, "products");
@@ -248,11 +216,10 @@ export async function updateProduct(
 
   const updatePayload: {
     name: string;
-    slug: string;
     price: string;
     categoryId: string | null;
     image?: string | null;
-  } = { name, slug, price, categoryId: categoryId || null };
+  } = { name, price, categoryId: categoryId || null };
   if (imageUrl !== undefined) updatePayload.image = imageUrl;
 
   await db
@@ -290,7 +257,7 @@ export type CloneProductResult =
   | { success: true; id: string }
   | { success: false; error: string };
 
-/** Clone a product into another category (same name, price, image; new slug). */
+/** Clone a product into another category (same name, price, image). */
 export async function cloneProduct(
   productId: string,
   targetCategoryId: string
@@ -298,7 +265,6 @@ export async function cloneProduct(
   const [source] = await db
     .select({
       name: product.name,
-      slug: product.slug,
       price: product.price,
       image: product.image,
     })
@@ -308,23 +274,10 @@ export async function cloneProduct(
 
   if (!source) return { success: false, error: "Ürün bulunamadı." };
 
-  const baseSlug = slugify(source.name) || "urun";
-  const copySuffix = "-kopya";
-  const existingSlugs = new Set(
-    (
-      await db
-        .select({ slug: product.slug })
-        .from(product)
-        .where(isNull(product.deletedAt))
-    ).map((r) => r.slug)
-  );
-  const uniqueSlug = ensureUniqueSlug(baseSlug + copySuffix, existingSlugs);
-
   const [inserted] = await db
     .insert(product)
     .values({
       name: source.name,
-      slug: uniqueSlug,
       price: source.price,
       image: source.image,
       categoryId: targetCategoryId || null,
