@@ -41,13 +41,17 @@
 
   function drawHeader(doc, opts) {
     var pageW = opts.pageW;
+    var pageH = opts.pageH;
     var margin = opts.margin;
     var headerH = opts.headerH;
     var logoData = opts.logoData;
     var logoDisplay = opts.logoDisplay;
     var categoryName = opts.categoryName;
     var useCustomFont = opts.useCustomFont;
+    var pageBgRgb = opts.pageBgRgb || { r: 255, g: 255, b: 255 };
 
+    doc.setFillColor(pageBgRgb.r, pageBgRgb.g, pageBgRgb.b);
+    doc.rect(0, 0, pageW, pageH, "F");
     doc.setFillColor(255, 255, 255);
     doc.rect(0, 0, pageW, headerH, "F");
     doc.setDrawColor(238, 238, 242);
@@ -70,6 +74,16 @@
     doc.text(categoryName, textX, headerH / 2 + 1, { align: "right" });
   }
 
+  function hexToRgb(hex) {
+    var m = String(hex).replace(/^#/, "").match(/^([a-f0-9]{2})([a-f0-9]{2})([a-f0-9]{2})$/i);
+    if (!m) return { r: 255, g: 255, b: 255 };
+    return {
+      r: parseInt(m[1], 16),
+      g: parseInt(m[2], 16),
+      b: parseInt(m[3], 16),
+    };
+  }
+
   self.onmessage = async function (e) {
     var data = e.data || {};
     var products = data.products || [];
@@ -78,6 +92,9 @@
     var logoAspect = typeof data.logoAspect === "number" ? data.logoAspect : null;
     var fontBase64 = data.fontBase64 || "";
     var fontBase64Bold = data.fontBase64Bold || "";
+    var showPrices = data.showPrices !== false;
+    var pageBgHex = typeof data.pageBackgroundColor === "string" && data.pageBackgroundColor.trim() ? data.pageBackgroundColor.trim() : "#ffffff";
+    var pageBgRgb = hexToRgb(pageBgHex);
 
     try {
       postProgress(0);
@@ -144,12 +161,14 @@
       function drawPageHeader() {
         drawHeader(doc, {
           pageW: pageW,
+          pageH: pageH,
           margin: margin,
           headerH: headerH,
           logoData: logoData,
           logoDisplay: logoDisplay,
           categoryName: categoryName,
           useCustomFont: useCustomFont,
+          pageBgRgb: pageBgRgb,
         });
       }
 
@@ -235,21 +254,24 @@
           doc.setTextColor(0, 0, 0);
         }
 
-        var imageToPriceGap = 8;
-        var textY = imgY + imgSize + imageToPriceGap;
-        if (useCustomFont) doc.setFont(FONT_BOLD, "bold");
-        else doc.setFont("helvetica", "bold");
-        doc.setFontSize(13);
-        doc.setTextColor(25, 25, 35);
-        doc.text(formatPriceTRY(product.price), cardX, textY, {
-          maxWidth: cardW,
-        });
+        var imageToTextGap = 8;
+        var textY = imgY + imgSize + imageToTextGap;
+        if (showPrices) {
+          if (useCustomFont) doc.setFont(FONT_BOLD, "bold");
+          else doc.setFont("helvetica", "bold");
+          doc.setFontSize(13);
+          doc.setTextColor(25, 25, 35);
+          doc.text(formatPriceTRY(product.price), cardX, textY, {
+            maxWidth: cardW,
+          });
+          textY += 7;
+        }
         if (useCustomFont) doc.setFont(FONT_REGULAR, "normal");
         else doc.setFont("helvetica", "normal");
         doc.setFontSize(8);
         doc.setTextColor(80, 80, 95);
         var nameLines = doc.splitTextToSize(product.name || "—", cardW);
-        doc.text(nameLines.slice(0, 2), cardX, textY + 7, { maxWidth: cardW });
+        doc.text(nameLines.slice(0, 2), cardX, textY, { maxWidth: cardW });
 
         postProgress(5 + (92 * (i + 1)) / products.length);
       }

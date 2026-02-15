@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useQueryState, parseAsString, parseAsInteger } from "nuqs";
+import { useQueryState, parseAsString, parseAsInteger, parseAsBoolean } from "nuqs";
 import { FileText, ImageDown, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -65,6 +65,14 @@ export function PdfCatalogContent() {
   const [toIndex, setToIndex] = useQueryState(
     "to",
     parseAsInteger.withDefault(0)
+  );
+  const [showPrices, setShowPrices] = useQueryState(
+    "fiyat",
+    parseAsBoolean.withDefault(true)
+  );
+  const [pageBackgroundColor, setPageBackgroundColor] = useQueryState(
+    "renk",
+    parseAsString.withDefault("#ffffff")
   );
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -221,6 +229,8 @@ export function PdfCatalogContent() {
       logoAspect,
       fontBase64,
       fontBase64Bold,
+      showPrices,
+      pageBackgroundColor,
     });
   }
 
@@ -355,6 +365,36 @@ export function PdfCatalogContent() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex items-center gap-2">
+              <input
+                id="show-prices"
+                type="checkbox"
+                checked={showPrices}
+                onChange={(e) => setShowPrices(e.target.checked)}
+                className="h-4 w-4 rounded border-input accent-primary"
+              />
+              <Label htmlFor="show-prices" className="cursor-pointer font-normal">
+                Fiyatları göster
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="page-bg" className="font-normal">
+                Sayfa arka plan rengi
+              </Label>
+              <input
+                id="page-bg"
+                type="color"
+                value={pageBackgroundColor}
+                onChange={(e) => setPageBackgroundColor(e.target.value)}
+                className="h-9 w-14 cursor-pointer rounded border border-input bg-transparent p-0"
+              />
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {pageBackgroundColor}
+              </span>
+            </div>
           </div>
 
           <Button
