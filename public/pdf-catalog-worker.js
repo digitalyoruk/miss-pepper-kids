@@ -232,9 +232,10 @@
                 var ih = imgBmp.height;
                 imgBmp.close();
                 if (iw && ih) {
-                  var fit = fitInBox(iw, ih, imgSize, imgSize);
-                  drawX = imgX + fit.x;
-                  drawY = imgY + fit.y;
+                  var innerPadding = 1;
+                  var fit = fitInBox(iw, ih, imgSize - innerPadding * 2, imgSize - innerPadding * 2);
+                  drawX = imgX + fit.x + innerPadding;
+                  drawY = imgY + fit.y + innerPadding;
                   drawW = fit.w;
                   drawH = fit.h;
                 }
