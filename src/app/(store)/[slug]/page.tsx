@@ -1,10 +1,10 @@
 import { db } from "@/lib/db";
 import { category, product } from "@/db/schema";
-import { eq, isNull, and, sql } from "drizzle-orm";
+import { eq, isNull, and, sql, desc } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import ProductCard from "@/components/product-card";
 import Pagination from "@/components/store-pagination";
-import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
+import { parsePage } from "@/lib/sort";
 
 const ITEMS_PER_PAGE = 60;
 
@@ -21,8 +21,7 @@ async function getCategoryBySlug(slug: string) {
 async function getProductsByCategoryId(
   categoryId: string,
   page: number,
-  limit: number,
-  sort: SortValue
+  limit: number
 ) {
   const offset = (page - 1) * limit;
 
@@ -30,7 +29,7 @@ async function getProductsByCategoryId(
     .select()
     .from(product)
     .where(and(eq(product.categoryId, categoryId), isNull(product.deletedAt)))
-    .orderBy(...getProductOrderBy(sort))
+    .orderBy(desc(product.createdAt))
     .limit(limit)
     .offset(offset);
 
@@ -48,7 +47,7 @@ async function getTotalProductCount(categoryId: string) {
 
 interface CategoryPageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ page?: string; sort?: string }>;
+  searchParams: Promise<{ page?: string }>;
 }
 
 export default async function CategoryPage({
@@ -64,15 +63,14 @@ export default async function CategoryPage({
 
   const resolved = await searchParams;
   const currentPage = parsePage(resolved.page);
-  const sort = parseSort(resolved.sort);
 
   const [products, totalCount] = await Promise.all([
-    getProductsByCategoryId(categoryData.id, currentPage, ITEMS_PER_PAGE, sort),
+    getProductsByCategoryId(categoryData.id, currentPage, ITEMS_PER_PAGE),
     getTotalProductCount(categoryData.id),
   ]);
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-  const basePath = `/${slug}?sort=${sort}`;
+  const basePath = `/${slug}`;
 
   return (
     <div className="container mx-auto px-4 py-8">

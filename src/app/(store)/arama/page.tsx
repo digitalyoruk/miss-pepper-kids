@@ -1,11 +1,10 @@
 import { Suspense } from "react";
 import { db } from "@/lib/db";
 import { product } from "@/db/schema";
-import { and, isNull, sql } from "drizzle-orm";
+import { and, isNull, sql, desc } from "drizzle-orm";
 import ProductCard from "@/components/product-card";
 import Pagination from "@/components/store-pagination";
-import { ProductSortSelect } from "@/components/product-sort-select";
-import { getProductOrderBy, parsePage, parseSort, type SortValue } from "@/lib/sort";
+import { parsePage } from "@/lib/sort";
 import { toTurkishSearchPattern } from "@/lib/turkish-search";
 
 const ITEMS_PER_PAGE = 30;
@@ -16,8 +15,7 @@ const turkishNormalizeSql = sql`lower(replace(replace(replace(replace(replace(re
 async function getProductsByNameSearch(
   query: string,
   page: number,
-  limit: number,
-  sort: SortValue
+  limit: number
 ) {
   const offset = (page - 1) * limit;
   const pattern = toTurkishSearchPattern(query);
@@ -31,7 +29,7 @@ async function getProductsByNameSearch(
         isNull(product.deletedAt)
       )
     )
-    .orderBy(...getProductOrderBy(sort))
+    .orderBy(desc(product.createdAt))
     .limit(limit)
     .offset(offset);
 }
@@ -52,20 +50,19 @@ async function getTotalProductCountByNameSearch(query: string) {
 }
 
 interface SearchPageProps {
-  searchParams: Promise<{ q?: string; page?: string; sort?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }
 
 async function SearchPageContent({ searchParams }: SearchPageProps) {
   const resolved = await searchParams;
   const currentPage = parsePage(resolved.page);
-  const sort = parseSort(resolved.sort);
   const searchQuery = (resolved.q ?? "").trim();
 
   if (!searchQuery) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="mb-8">
-          <h1 className="text-4@xl font-bold mb-2">Arama</h1>
+          <h1 className="text-4xl font-bold mb-2">Arama</h1>
           <p className="text-muted-foreground">
             Arama yapmak için üstteki arama çubuğunu kullanın.
           </p>
@@ -75,27 +72,20 @@ async function SearchPageContent({ searchParams }: SearchPageProps) {
   }
 
   const [products, totalCount] = await Promise.all([
-    getProductsByNameSearch(searchQuery, currentPage, ITEMS_PER_PAGE, sort),
+    getProductsByNameSearch(searchQuery, currentPage, ITEMS_PER_PAGE),
     getTotalProductCountByNameSearch(searchQuery),
   ]);
 
   const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
-  const basePath = `/arama?q=${encodeURIComponent(searchQuery)}&sort=${sort}`;
+  const basePath = `/arama?q=${encodeURIComponent(searchQuery)}`;
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-4xl font-bold mb-2 leading-tight">Arama: &ldquo;{searchQuery}&rdquo;</h1>
-          <p className="text-muted-foreground">
-            {totalCount} {totalCount === 1 ? "ürün" : "ürün"} bulundu
-          </p>
-        </div>
-        <ProductSortSelect
-          currentSort={sort}
-          basePath={`/arama?q=${encodeURIComponent(searchQuery)}`}
-          className="h-9 rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring w-full sm:w-auto"
-        />
+      <div className="mb-8">
+        <h1 className="text-4xl font-bold mb-2 leading-tight">Arama: &ldquo;{searchQuery}&rdquo;</h1>
+        <p className="text-muted-foreground">
+          {totalCount} {totalCount === 1 ? "ürün" : "ürün"} bulundu
+        </p>
       </div>
 
       {products.length === 0 ? (

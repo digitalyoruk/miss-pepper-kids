@@ -21,6 +21,15 @@ import { toast } from "sonner";
 
 const CART_PARAM = "cart";
 const OPEN_VALUE = "open";
+const PLACEHOLDER = "/placeholder.svg";
+
+function getCartImageSrc(image: string | null | undefined): string {
+  if (image == null || typeof image !== "string") return PLACEHOLDER;
+  const t = image.trim();
+  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"))
+    ? t
+    : PLACEHOLDER;
+}
 
 function useCartCount(): number {
   const [count, setCount] = useState(0);
@@ -298,6 +307,7 @@ export function CartDrawer() {
                       {cartEntries.map(([productId, qty]) => {
                         const product = productMap.get(productId);
                         if (!product) return null;
+                        const imageSrc = getCartImageSrc(product.image);
                         return (
                           <li
                             key={productId}
@@ -305,11 +315,12 @@ export function CartDrawer() {
                           >
                             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
                               <Image
-                                src={product.image ?? "/placeholder.svg"}
+                                src={imageSrc}
                                 alt={product.name}
                                 fill
                                 className="object-contain"
                                 sizes="64px"
+                                unoptimized={imageSrc.startsWith("http")}
                               />
                             </div>
                             <div className="min-w-0 flex-1">
