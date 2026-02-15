@@ -22,7 +22,6 @@ export const product = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     name: text("name").notNull(),
-    slug: text("slug").notNull().unique(),
     price: numeric("price").notNull(),
     image: text("image"),
     categoryId: uuid("category_id"),
