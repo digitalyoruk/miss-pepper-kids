@@ -106,6 +106,14 @@ export function OrderDetailModal({
                     {order.email}
                   </p>
                 )}
+                {order.address && (
+                  <p>
+                    <span className="text-muted-foreground font-medium">
+                      Adres:
+                    </span>{" "}
+                    <span className="whitespace-pre-wrap">{order.address}</span>
+                  </p>
+                )}
                 {order.note && (
                   <p>
                     <span className="text-muted-foreground font-medium">

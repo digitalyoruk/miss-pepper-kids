@@ -41,6 +41,7 @@ export const order = pgTable("order", {
   name: text("name").notNull(),
   phone: text("phone").notNull(),
   email: text("email"),
+  address: text("address"),
   note: text("note"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

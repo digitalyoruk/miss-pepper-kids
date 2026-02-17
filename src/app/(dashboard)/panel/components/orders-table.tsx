@@ -99,6 +99,11 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                     {order.phone}
                   </a>
                 </p>
+                {order.address && (
+                  <p className="text-xs text-muted-foreground line-clamp-2">
+                    {order.address}
+                  </p>
+                )}
                 <p className="text-xs text-muted-foreground">
                   {formatOrderDate(order.created_at)}
                 </p>
@@ -133,6 +138,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
               <th className="px-4 py-3 font-medium">Referans</th>
               <th className="px-4 py-3 font-medium">Firma / İsim</th>
               <th className="px-4 py-3 font-medium">Telefon</th>
+              <th className="px-4 py-3 font-medium">Adres</th>
               <th className="px-4 py-3 font-medium">Tarih</th>
               <th className="px-4 py-3 font-medium text-right">Adet</th>
               <th className="px-4 py-3 font-medium text-right">Toplam</th>
@@ -167,6 +173,9 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                   >
                     {order.phone}
                   </a>
+                </td>
+                <td className="px-4 py-3 text-muted-foreground text-sm max-w-[180px] truncate" title={order.address ?? undefined}>
+                  {order.address ?? "—"}
                 </td>
                 <td className="px-4 py-3 text-muted-foreground text-sm">
                   {formatOrderDate(order.created_at)}

@@ -18,7 +18,7 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
   const supabase = await createClient();
   const { data: order, error } = await supabase
     .from("order")
-    .select("id, reference_number, name, phone, email, note, created_at")
+    .select("id, reference_number, name, phone, email, address, note, created_at")
     .eq("reference_number", refParam.trim())
     .limit(1)
     .maybeSingle();
@@ -77,6 +77,12 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
           <p>
             <span className="text-muted-foreground font-medium">E-posta:</span>{" "}
             {order.email}
+          </p>
+        )}
+        {order.address && (
+          <p>
+            <span className="text-muted-foreground font-medium">Adres:</span>{" "}
+            <span className="whitespace-pre-wrap">{order.address}</span>
           </p>
         )}
         {order.note && (

@@ -83,6 +83,7 @@ export function CartDrawer() {
     firma: "",
     telefon: "",
     email: "",
+    adres: "",
     siparisNotu: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -151,6 +152,11 @@ export function CartDrawer() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+    const addressTrimmed = formValues.adres?.trim() ?? "";
+    if (!addressTrimmed) {
+      toast.error("Adres gerekli.");
+      return;
+    }
     const cartSnapshot = getCart();
     const cartFiltered = Object.fromEntries(
       Object.entries(cartSnapshot).filter(([, qty]) => qty > 0)
@@ -164,14 +170,15 @@ export function CartDrawer() {
       name: formValues.firma,
       phone: formValues.telefon,
       email: formValues.email || null,
+      address: addressTrimmed,
       note: formValues.siparisNotu || null,
       cart: cartFiltered,
     });
     if (result.success) {
       clearCartStorage();
       refreshCart();
-      setFormValues((prev) => ({ ...prev, siparisNotu: "" }));
-      setOrderForm({ siparisNotu: "" });
+      setFormValues((prev) => ({ ...prev, siparisNotu: "", adres: "" }));
+      setOrderForm({ siparisNotu: "", adres: "" });
       setCartOpen(null);
       // Full navigation so redirect is not overridden by nuqs URL update
       window.location.href = "/siparis-basarili";
@@ -265,6 +272,21 @@ export function CartDrawer() {
                     onChange={(e) => handleFormChange("email", e.target.value)}
                     placeholder="E-posta (isteğe bağlı)"
                     className="w-full"
+                    disabled={isSubmitting}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="cart-adres" className="text-sm font-medium leading-none">
+                    Adres <span className="text-destructive">*</span>
+                  </label>
+                  <textarea
+                    id="cart-adres"
+                    value={formValues.adres}
+                    onChange={(e) => handleFormChange("adres", e.target.value)}
+                    placeholder="Teslimat adresi (zorunlu)"
+                    rows={3}
+                    required
+                    className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                     disabled={isSubmitting}
                   />
                 </div>
