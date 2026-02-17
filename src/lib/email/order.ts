@@ -43,6 +43,7 @@ export type OrderEmailPayload = {
   name: string;
   phone: string;
   email: string | null;
+  address: string | null;
   note: string | null;
   lineItems: OrderEmailLineItem[];
   totals: OrderEmailTotals;
@@ -72,6 +73,7 @@ export async function sendOrderEmails(payload: OrderEmailPayload): Promise<void>
         name: payload.name,
         phone: payload.phone,
         email: payload.email,
+        address: payload.address,
         note: payload.note,
         lineItems: payload.lineItems,
         totals: payload.totals,

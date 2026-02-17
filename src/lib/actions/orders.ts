@@ -21,6 +21,7 @@ export type CreateOrderInput = {
   name: string;
   phone: string;
   email: string | null;
+  address: string | null;
   note: string | null;
   cart: Record<string, number>;
 };
@@ -33,6 +34,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   const name = (input.name ?? "").trim();
   const phone = (input.phone ?? "").trim();
   const email = input.email?.trim() || null;
+  const address = (input.address ?? "").trim() || null;
   const note = input.note?.trim() || null;
 
   if (!name) {
@@ -40,6 +42,10 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   }
   if (!phone) {
     return { success: false, error: "Telefon gerekli." };
+  }
+  // Address is required when placing order from cart
+  if (!address) {
+    return { success: false, error: "Adres gerekli." };
   }
 
   const cartEntries = Object.entries(input.cart).filter(([, qty]) => qty > 0);
@@ -89,6 +95,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
       name,
       phone,
       email: email || null,
+      address: address || null,
       note: note || null,
     })
     .select("id")
@@ -127,6 +134,7 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
     name,
     phone,
     email,
+    address,
     note,
     lineItems: lineItems.map(({ name, quantity, price, image }) => ({ name, quantity, price, image })),
     totals: {
@@ -169,6 +177,7 @@ export type OrderRow = {
   name: string;
   phone: string;
   email: string | null;
+  address: string | null;
   note: string | null;
   created_at: string;
   item_count: number;
@@ -189,7 +198,7 @@ export async function getOrdersList(params: {
 
   const orderQuery = supabase
     .from("order")
-    .select("id, reference_number, name, phone, email, note, created_at", { count: "exact" })
+    .select("id, reference_number, name, phone, email, address, note, created_at", { count: "exact" })
     .order("created_at", { ascending: false });
 
   if (q) {
@@ -200,7 +209,7 @@ export async function getOrdersList(params: {
     const patternRaw = `%${safeRaw}%`;
     const patternNorm = `%${safeNorm}%`;
     orderQuery.or(
-      `name.ilike.${patternRaw},reference_number.ilike.${patternRaw},phone.ilike.${patternRaw},email.ilike.${patternRaw},note.ilike.${patternRaw},name.ilike.${patternNorm},reference_number.ilike.${patternNorm},phone.ilike.${patternNorm},email.ilike.${patternNorm},note.ilike.${patternNorm}`
+      `name.ilike.${patternRaw},reference_number.ilike.${patternRaw},phone.ilike.${patternRaw},email.ilike.${patternRaw},address.ilike.${patternRaw},note.ilike.${patternRaw},name.ilike.${patternNorm},reference_number.ilike.${patternNorm},phone.ilike.${patternNorm},email.ilike.${patternNorm},address.ilike.${patternNorm},note.ilike.${patternNorm}`
     );
   }
 
@@ -243,6 +252,7 @@ export async function getOrdersList(params: {
       name: o.name,
       phone: o.phone,
       email: o.email ?? null,
+      address: o.address ?? null,
       note: o.note ?? null,
       created_at: o.created_at,
       item_count: agg.count,
@@ -272,6 +282,7 @@ export type OrderDetail = {
   name: string;
   phone: string;
   email: string | null;
+  address: string | null;
   note: string | null;
   created_at: string;
   items: OrderItemDetail[];
@@ -288,7 +299,7 @@ export async function getOrderWithItems(
 
   const { data: order, error } = await supabase
     .from("order")
-    .select("id, reference_number, name, phone, email, note, created_at")
+    .select("id, reference_number, name, phone, email, address, note, created_at")
     .eq("reference_number", ref)
     .limit(1)
     .maybeSingle();
@@ -314,6 +325,7 @@ export async function getOrderWithItems(
     name: order.name,
     phone: order.phone,
     email: order.email ?? null,
+    address: order.address ?? null,
     note: order.note ?? null,
     created_at: order.created_at,
     items,

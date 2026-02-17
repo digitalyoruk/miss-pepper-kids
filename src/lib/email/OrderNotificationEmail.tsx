@@ -17,6 +17,7 @@ export type OrderNotificationEmailProps = {
   name: string;
   phone: string;
   email: string | null;
+  address: string | null;
   note: string | null;
   lineItems: OrderEmailLineItem[];
   totals: OrderEmailTotals;
@@ -105,6 +106,7 @@ export function OrderNotificationEmail({
   name,
   phone,
   email,
+  address,
   note,
   lineItems,
   totals,
@@ -135,6 +137,13 @@ export function OrderNotificationEmail({
             <>
               <Text style={label}>E-posta</Text>
               <Text style={value}>{email}</Text>
+            </>
+          ) : null}
+
+          {address ? (
+            <>
+              <Text style={label}>Adres</Text>
+              <Text style={value}>{address}</Text>
             </>
           ) : null}
 
