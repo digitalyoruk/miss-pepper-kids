@@ -11,6 +11,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+const PLACEHOLDER = "/placeholder.svg";
+
+function getItemImageSrc(image: string | null | undefined): string {
+  if (image == null || typeof image !== "string") return PLACEHOLDER;
+  const t = image.trim();
+  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"))
+    ? t
+    : PLACEHOLDER;
+}
+
 interface OrderDetailModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -151,18 +161,21 @@ export function OrderDetailModal({
                 <div className="rounded-lg border border-border bg-muted/30 p-4">
                   <h3 className="font-semibold mb-3">Siparişteki ürünler</h3>
                   <ul className="space-y-3">
-                    {order.items.map((item) => (
+                    {order.items.map((item) => {
+                      const imageSrc = getItemImageSrc(item.image);
+                      return (
                       <li
                         key={item.id}
                         className="flex gap-3 py-2 border-b border-border last:border-0 last:pb-0"
                       >
                         <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-muted">
                           <Image
-                            src={item.image ?? "/placeholder.svg"}
+                            src={imageSrc}
                             alt={item.name}
                             fill
                             className="object-cover"
                             sizes="56px"
+                            unoptimized={imageSrc.startsWith("http")}
                           />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -172,7 +185,8 @@ export function OrderDetailModal({
                           </p>
                         </div>
                       </li>
-                    ))}
+                    );
+                    })}
                   </ul>
                 </div>
               )}
