@@ -4,10 +4,11 @@ import { Fragment, useState, useEffect, useRef } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQueryState, parseAsString } from "nuqs";
-import { Search, Pencil, Trash2, Copy } from "lucide-react";
+import { Search, Pencil, Trash2, Copy, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -25,7 +26,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { ProductSheet } from "./product-sheet";
-import { deleteProduct, cloneProduct, type ProductListItem } from "@/lib/actions/products";
+import { deleteProduct, cloneProduct, bulkUpdatePricesByPercent, type ProductListItem } from "@/lib/actions/products";
 import type { CategoryListItem } from "@/lib/actions/categories";
 import {
   SORT_VALUES,
@@ -98,6 +99,11 @@ export function UrunlerContent({
   const [cloneProductItem, setCloneProductItem] = useState<ProductListItem | null>(null);
   const [cloneTargetCategoryId, setCloneTargetCategoryId] = useState("");
   const [cloneLoading, setCloneLoading] = useState(false);
+  const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
+  const [bulkPercent, setBulkPercent] = useState("");
+  const [bulkDirection, setBulkDirection] = useState<"increase" | "decrease">("increase");
+  const [bulkPriceLoading, setBulkPriceLoading] = useState(false);
+  const [bulkPriceError, setBulkPriceError] = useState<string | null>(null);
   const [q, setQ] = useQueryState("q", parseAsString.withDefault(""));
   const [kategori, setKategori] = useQueryState(
     "kategori",
@@ -166,6 +172,27 @@ export function UrunlerContent({
     }
   }
 
+  async function handleBulkPriceSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBulkPriceError(null);
+    const num = parseFloat(bulkPercent.replace(",", "."));
+    if (Number.isNaN(num) || num <= 0 || num > 100) {
+      setBulkPriceError("Yüzde 0–100 arasında bir sayı olmalı.");
+      return;
+    }
+    setBulkPriceLoading(true);
+    const result = await bulkUpdatePricesByPercent(num, bulkDirection);
+    setBulkPriceLoading(false);
+    if (result.success) {
+      setBulkPriceOpen(false);
+      setBulkPercent("");
+      setBulkDirection("increase");
+      router.refresh();
+    } else {
+      setBulkPriceError(result.error);
+    }
+  }
+
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const from = totalCount === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const to = Math.min(page * PAGE_SIZE, totalCount);
@@ -214,16 +241,26 @@ export function UrunlerContent({
             </SelectContent>
           </Select>
         </div>
-        <Button
-          onClick={() => {
-            setEditingProduct(null);
-            setSheetOpen(true);
-          }}
-          className="shrink-0"
-        >
-          <TbPlus />
-          Yeni ürün
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setBulkPriceOpen(true)}
+            className="shrink-0"
+          >
+            <Percent className="h-4 w-4" />
+            Toplu fiyat değiştir
+          </Button>
+          <Button
+            onClick={() => {
+              setEditingProduct(null);
+              setSheetOpen(true);
+            }}
+            className="shrink-0"
+          >
+            <TbPlus />
+            Yeni ürün
+          </Button>
+        </div>
       </div>
 
       {products.length === 0 ? (
@@ -515,6 +552,64 @@ export function UrunlerContent({
               {cloneLoading ? "Kopyalanıyor…" : "Kopyala"}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={bulkPriceOpen} onOpenChange={setBulkPriceOpen}>
+        <DialogContent showClose={false} className="max-w-[90vw] w-md">
+          <DialogHeader>
+            <DialogTitle>Toplu fiyat değiştir</DialogTitle>
+            <DialogDescription>
+              Tüm ürünlerin fiyatını yüzde olarak toplu artırabilir veya
+              azaltabilirsiniz. İşlem mevcut filtreye göre değil, tüm ürünlere
+              uygulanır.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleBulkPriceSubmit} className="space-y-4 py-2">
+            <div className="space-y-2">
+              <Label htmlFor="bulk-direction">İşlem</Label>
+              <Select
+                value={bulkDirection}
+                onValueChange={(v) => setBulkDirection(v as "increase" | "decrease")}
+              >
+                <SelectTrigger id="bulk-direction">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="increase">Fiyatları artır (%)</SelectItem>
+                  <SelectItem value="decrease">Fiyatları azalt (%)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="bulk-percent">Yüzde</Label>
+              <Input
+                id="bulk-percent"
+                type="text"
+                inputMode="decimal"
+                placeholder="Örn: 10"
+                value={bulkPercent}
+                onChange={(e) => setBulkPercent(e.target.value)}
+                disabled={bulkPriceLoading}
+              />
+            </div>
+            {bulkPriceError && (
+              <p className="text-sm text-destructive">{bulkPriceError}</p>
+            )}
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setBulkPriceOpen(false)}
+                disabled={bulkPriceLoading}
+              >
+                İptal
+              </Button>
+              <Button type="submit" disabled={bulkPriceLoading}>
+                {bulkPriceLoading ? "Uygulanıyor…" : "Tümünü uygula"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </>
