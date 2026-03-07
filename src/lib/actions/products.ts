@@ -287,3 +287,39 @@ export async function cloneProduct(
   if (!inserted) return { success: false, error: "Ürün kopyalanamadı." };
   return { success: true, id: inserted.id };
 }
+
+export type BulkUpdatePricesResult =
+  | { success: true; updatedCount: number }
+  | { success: false; error: string };
+
+/** Tüm ürünlerin fiyatını yüzde olarak toplu artırır veya azaltır. Tek SQL ile. */
+export async function bulkUpdatePricesByPercent(
+  percent: number,
+  direction: "increase" | "decrease"
+): Promise<BulkUpdatePricesResult> {
+  const p = Math.abs(Number(percent));
+  if (p <= 0 || p > 100) {
+    return { success: false, error: "Yüzde 0–100 arasında olmalı." };
+  }
+  const multiplier = direction === "increase" ? 1 + p / 100 : 1 - p / 100;
+  if (multiplier <= 0) {
+    return { success: false, error: "Azaltma sonrası fiyat negatif olamaz." };
+  }
+
+  // Tek sorguda: fiyat = fiyat * çarpan, 2 ondalık, negatif olmasın
+  await db
+    .update(product)
+    .set({
+      price: sql`GREATEST(0, ROUND((price::numeric * ${multiplier})::numeric, 2))`,
+      updatedAt: new Date(),
+    })
+    .where(isNull(product.deletedAt));
+
+  const [countRow] = await db
+    .select({ count: count() })
+    .from(product)
+    .where(isNull(product.deletedAt));
+  const updatedCount = Number(countRow?.count ?? 0);
+
+  return { success: true, updatedCount };
+}
