@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProductsByIds } from "@/lib/actions/products";
 import { sendOrderEmails } from "@/lib/email/order";
 import { formatPrice } from "@/lib/cart";
-import { snapQuantityDownToIoq } from "@/lib/ioq";
+import { effectiveIoq, snapQuantityDownToIoq } from "@/lib/ioq";
 
 const REF_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REF_LENGTH = 6;
@@ -280,6 +280,8 @@ export type OrderItemDetail = {
   price: string;
   image: string | null;
   quantity: string;
+  /** Ürün hâlâ bağlıysa sepetteki gibi adet artış adımı; yoksa 1. */
+  ioq: number;
 };
 
 export type OrderDetail = {
@@ -314,11 +316,38 @@ export async function getOrderWithItems(
 
   const { data: itemsData } = await supabase
     .from("order_item")
-    .select("id, name, price, image, quantity")
+    .select("id, name, price, image, quantity, product_id")
     .eq("order_id", order.id)
     .order("id", { ascending: true });
 
-  const items = (itemsData ?? []) as OrderItemDetail[];
+  const rawItems = itemsData ?? [];
+  const productIds = [
+    ...new Set(
+      rawItems
+        .map((row: { product_id?: string | null }) => row.product_id)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+  const products = productIds.length > 0 ? await getProductsByIds(productIds) : [];
+  const ioqByProductId = new Map(products.map((p) => [p.id, effectiveIoq(p.ioq)]));
+
+  const items: OrderItemDetail[] = rawItems.map(
+    (row: {
+      id: string;
+      name: string;
+      price: string;
+      image: string | null;
+      quantity: string;
+      product_id?: string | null;
+    }) => ({
+      id: row.id,
+      name: row.name,
+      price: row.price,
+      image: row.image ?? null,
+      quantity: row.quantity,
+      ioq: row.product_id ? (ioqByProductId.get(row.product_id) ?? 1) : 1,
+    })
+  );
   const totalQuantity = items.reduce((sum, i) => sum + Number(i.quantity), 0);
   const totalPrice = items.reduce(
     (sum, i) => sum + Number(i.price) * Number(i.quantity),
@@ -364,5 +393,216 @@ export async function deleteOrder(orderId: string): Promise<DeleteOrderResult> {
     return { success: false, error: "Sipariş silinemedi." };
   }
 
+  return { success: true };
+}
+
+export type OrderMutationResult = { success: true } | { success: false; error: string };
+
+function parsePriceInput(s: string): number | null {
+  const t = s.trim().replace(/\s/g, "").replace(",", ".");
+  if (t === "") return null;
+  const n = Number(t);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return n;
+}
+
+function parseQuantityInput(s: string): number | null {
+  const t = s.trim().replace(/\s/g, "").replace(",", ".");
+  if (t === "") return null;
+  const n = Number(t);
+  if (!Number.isFinite(n)) return null;
+  return n;
+}
+
+export async function updateOrderNote(
+  orderId: string,
+  note: string | null
+): Promise<OrderMutationResult> {
+  const id = orderId?.trim();
+  if (!id) return { success: false, error: "Geçersiz sipariş." };
+  const normalized = (note ?? "").trim();
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("order")
+    .update({ note: normalized.length > 0 ? normalized : null })
+    .eq("id", id);
+  if (error) {
+    console.error("updateOrderNote error:", error);
+    return { success: false, error: "Not kaydedilemedi." };
+  }
+  return { success: true };
+}
+
+export async function deleteOrderItem(
+  orderId: string,
+  orderItemId: string
+): Promise<OrderMutationResult> {
+  const oid = orderId?.trim();
+  const iid = orderItemId?.trim();
+  if (!oid || !iid) return { success: false, error: "Geçersiz kalem." };
+  const supabase = createAdminClient();
+  const { data: existing } = await supabase
+    .from("order_item")
+    .select("id")
+    .eq("id", iid)
+    .eq("order_id", oid)
+    .maybeSingle();
+  if (!existing) return { success: false, error: "Satır bulunamadı." };
+  const { error } = await supabase.from("order_item").delete().eq("id", iid).eq("order_id", oid);
+  if (error) {
+    console.error("deleteOrderItem error:", error);
+    return { success: false, error: "Ürün satırı silinemedi." };
+  }
+  return { success: true };
+}
+
+export type AdjustOrderItemQuantityResult =
+  | { success: true; removed: boolean }
+  | { success: false; error: string };
+
+export async function adjustOrderItemQuantity(
+  orderId: string,
+  orderItemId: string,
+  direction: "up" | "down"
+): Promise<AdjustOrderItemQuantityResult> {
+  const oid = orderId?.trim();
+  const iid = orderItemId?.trim();
+  if (!oid || !iid) return { success: false, error: "Geçersiz kalem." };
+  const supabase = createAdminClient();
+
+  const { data: row, error: fetchError } = await supabase
+    .from("order_item")
+    .select("id, quantity, product_id")
+    .eq("id", iid)
+    .eq("order_id", oid)
+    .maybeSingle();
+
+  if (fetchError || !row) {
+    return { success: false, error: "Satır bulunamadı." };
+  }
+
+  const current = Number(row.quantity);
+  if (!Number.isFinite(current) || current <= 0) {
+    return { success: false, error: "Geçersiz adet." };
+  }
+
+  let step = 1;
+  if (row.product_id) {
+    const [product] = await getProductsByIds([row.product_id]);
+    step = product ? effectiveIoq(product.ioq) : 1;
+  }
+
+  const delta = direction === "up" ? step : -step;
+  const next = current + delta;
+
+  if (direction === "down" && next <= 0) {
+    const { error: delError } = await supabase
+      .from("order_item")
+      .delete()
+      .eq("id", iid)
+      .eq("order_id", oid);
+    if (delError) {
+      console.error("adjustOrderItemQuantity delete error:", delError);
+      return { success: false, error: "Satır silinemedi." };
+    }
+    return { success: true, removed: true };
+  }
+
+  if (next <= 0) {
+    return { success: false, error: "Adet geçersiz." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("order_item")
+    .update({ quantity: String(next) })
+    .eq("id", iid)
+    .eq("order_id", oid);
+
+  if (updateError) {
+    console.error("adjustOrderItemQuantity update error:", updateError);
+    return { success: false, error: "Adet güncellenemedi." };
+  }
+  return { success: true, removed: false };
+}
+
+export type SetOrderItemQuantityResult =
+  | { success: true; removed: boolean }
+  | { success: false; error: string };
+
+/** Panel: elle girilen adet (IOQ yuvarlaması yok; 0 veya negatifse satır silinir). */
+export async function setOrderItemQuantity(
+  orderId: string,
+  orderItemId: string,
+  quantityInput: string
+): Promise<SetOrderItemQuantityResult> {
+  const oid = orderId?.trim();
+  const iid = orderItemId?.trim();
+  if (!oid || !iid) return { success: false, error: "Geçersiz kalem." };
+  const parsed = parseQuantityInput(quantityInput);
+  if (parsed === null) return { success: false, error: "Geçersiz adet." };
+
+  const supabase = createAdminClient();
+  const { data: row, error: fetchError } = await supabase
+    .from("order_item")
+    .select("id")
+    .eq("id", iid)
+    .eq("order_id", oid)
+    .maybeSingle();
+
+  if (fetchError || !row) {
+    return { success: false, error: "Satır bulunamadı." };
+  }
+
+  if (parsed <= 0) {
+    const { error: delError } = await supabase
+      .from("order_item")
+      .delete()
+      .eq("id", iid)
+      .eq("order_id", oid);
+    if (delError) {
+      console.error("setOrderItemQuantity delete error:", delError);
+      return { success: false, error: "Satır silinemedi." };
+    }
+    return { success: true, removed: true };
+  }
+
+  const qtyStr = String(Math.floor(parsed));
+  if (Number(qtyStr) <= 0) {
+    return { success: false, error: "Adet en az 1 olmalı." };
+  }
+
+  const { error: updateError } = await supabase
+    .from("order_item")
+    .update({ quantity: qtyStr })
+    .eq("id", iid)
+    .eq("order_id", oid);
+
+  if (updateError) {
+    console.error("setOrderItemQuantity update error:", updateError);
+    return { success: false, error: "Adet güncellenemedi." };
+  }
+  return { success: true, removed: false };
+}
+
+export async function setOrderItemPrice(
+  orderId: string,
+  orderItemId: string,
+  priceInput: string
+): Promise<OrderMutationResult> {
+  const oid = orderId?.trim();
+  const iid = orderItemId?.trim();
+  if (!oid || !iid) return { success: false, error: "Geçersiz kalem." };
+  const parsed = parsePriceInput(priceInput);
+  if (parsed === null) return { success: false, error: "Geçersiz fiyat." };
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("order_item")
+    .update({ price: String(parsed) })
+    .eq("id", iid)
+    .eq("order_id", oid);
+  if (error) {
+    console.error("setOrderItemPrice error:", error);
+    return { success: false, error: "Fiyat güncellenemedi." };
+  }
   return { success: true };
 }
