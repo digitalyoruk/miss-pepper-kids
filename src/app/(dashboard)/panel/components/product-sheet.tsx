@@ -40,6 +40,7 @@ export function ProductSheet({
   const router = useRouter();
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
+  const [ioq, setIoq] = useState("1");
   const [categoryId, setCategoryId] = useState<string>("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
@@ -65,10 +66,16 @@ export function ProductSheet({
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
 
+  function sanitizeIoqInput(value: string): string {
+    const digits = value.replace(/\D/g, "");
+    return digits.replace(/^0+(\d)/, "$1");
+  }
+
   useEffect(() => {
     if (open) {
       setName(editing?.name ?? "");
       setPrice(editing?.price ?? "");
+      setIoq(String(editing?.ioq ?? 1));
       setCategoryId(editing?.categoryId ?? "");
       setImageFile(null);
       setError(null);
@@ -78,6 +85,7 @@ export function ProductSheet({
     editing?.id,
     editing?.name,
     editing?.price,
+    editing?.ioq,
     editing?.categoryId,
   ]);
 
@@ -98,10 +106,18 @@ export function ProductSheet({
     }
     const priceStr = price.trim() === "" ? "0" : String(priceNum);
 
+    const ioqTrim = ioq.trim();
+    const ioqNum = ioqTrim === "" ? 1 : parseInt(ioqTrim, 10);
+    if (!Number.isFinite(ioqNum) || ioqNum < 1) {
+      setError("Birim adeti en az 1 olmalı (tam sayı).");
+      return;
+    }
+
     setLoading(true);
     const formData = new FormData();
     formData.set("name", name);
     formData.set("price", priceStr);
+    formData.set("ioq", String(ioqNum));
     formData.set("categoryId", selectedCategoryId);
     if (imageFile) formData.set("image", imageFile);
 
@@ -168,6 +184,21 @@ export function ProductSheet({
               placeholder="0"
               required
             />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="prod-ioq">Birim adeti</Label>
+            <Input
+              id="prod-ioq"
+              type="text"
+              inputMode="numeric"
+              value={ioq}
+              onChange={(e) => setIoq(sanitizeIoqInput(e.target.value))}
+              placeholder="1"
+              aria-describedby="prod-ioq-hint"
+            />
+            <p id="prod-ioq-hint" className="text-xs text-muted-foreground">
+              Sepete ilk ekleme ve +/- bu adede göre; elle girilen adet bu katlara yuvarlanır.
+            </p>
           </div>
           <div className="space-y-2">
             <Label>Görsel</Label>

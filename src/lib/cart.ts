@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { effectiveIoq, snapQuantityDownToIoq } from "@/lib/ioq";
 
 const CART_STORAGE_KEY = "elifisegitimi-cart";
 const CART_ORDER_FORM_KEY = "elifisegitimi-cart-order-form";
@@ -121,6 +122,38 @@ export function clearCart(): void {
   saveCartToStorage({});
 }
 
+/** Sepetteki adetleri ürün IOQ katlarına indirir (çekmece açıldığında eski/uyumsuz sepet için). */
+export function reconcileCartWithProducts(
+  products: { id: string | null; ioq?: number | null }[]
+): void {
+  const byId = new Map(
+    products
+      .filter((p): p is typeof p & { id: string } => Boolean(p.id))
+      .map((p) => [p.id, p])
+  );
+  const cart = getCartFromStorage();
+  let changed = false;
+  const next: Cart = { ...cart };
+  for (const pid of Object.keys(next)) {
+    const qty = next[pid];
+    if (qty <= 0) continue;
+    const p = byId.get(pid);
+    if (!p) continue;
+    const snapped = snapQuantityDownToIoq(qty, p.ioq);
+    if (snapped !== qty) {
+      changed = true;
+      if (snapped <= 0) {
+        delete next[pid];
+      } else {
+        next[pid] = snapped;
+      }
+    }
+  }
+  if (changed) {
+    saveCartToStorage(next);
+  }
+}
+
 /**
  * Add to cart (or adjust by delta), update localStorage, and show toast.
  * Returns the new quantity for the product.
@@ -177,17 +210,20 @@ export function changeCartQuantityWithFeedback(
 export function setCartQuantityWithFeedback(
   productId: string,
   quantity: number,
-  productName: string
+  productName: string,
+  ioq: number | null | undefined = 1
 ): void {
   const prev = getCartQuantity(productId);
-  setCartQuantity(productId, quantity);
-  if (quantity === 0 && prev > 0) {
+  const snapped =
+    quantity <= 0 ? 0 : snapQuantityDownToIoq(quantity, effectiveIoq(ioq));
+  setCartQuantity(productId, snapped);
+  if (snapped === 0 && prev > 0) {
     toast.info("Sepetten çıkarıldı", {
       description: `${productName} sepetten çıkarıldı.`,
     });
-  } else if (quantity !== prev && quantity > 0) {
+  } else if (snapped !== prev && snapped > 0) {
     toast.success("Adet güncellendi", {
-      description: `${productName} – ${quantity} adet`,
+      description: `${productName} – ${snapped} adet`,
     });
   }
 }

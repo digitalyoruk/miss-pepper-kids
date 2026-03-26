@@ -8,6 +8,7 @@ import { Product } from "@/db/schema";
 import { Button } from "@/components/ui/button";
 import { QuantityAdjuster } from "@/components/quantity-adjuster";
 import { formatPrice, getCartQuantity, addToCartWithFeedback } from "@/lib/cart";
+import { effectiveIoq } from "@/lib/ioq";
 
 interface ProductCardProps {
   product: Product;
@@ -48,7 +49,11 @@ export default function ProductCard({ product }: ProductCardProps) {
 
   const handleAdd = () => {
     if (!hasValidId) return;
-    const next = addToCartWithFeedback(productId, 1, product.name);
+    const next = addToCartWithFeedback(
+      productId,
+      effectiveIoq(product.ioq),
+      product.name
+    );
     setQuantity(next);
   };
 
@@ -106,6 +111,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               productId={productId}
               productName={product.name}
               quantity={quantity}
+              ioq={product.ioq}
               className="w-full min-w-0"
             />
           )}

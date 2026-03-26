@@ -11,6 +11,7 @@ import {
   getOrderForm,
   setOrderForm,
   clearCart as clearCartStorage,
+  reconcileCartWithProducts,
 } from "@/lib/cart";
 import { getProductsByIds } from "@/lib/actions/products";
 import { createOrder } from "@/lib/actions/orders";
@@ -123,7 +124,10 @@ export function CartDrawer() {
       return;
     }
     const ids = cartProductIds.split(",");
-    getProductsByIds(ids).then(setProducts);
+    getProductsByIds(ids).then((list) => {
+      setProducts(list);
+      reconcileCartWithProducts(list);
+    });
   }, [cartProductIds]);
 
   const isOpen = cartOpen === OPEN_VALUE;
@@ -357,6 +361,7 @@ export function CartDrawer() {
                                   productId={productId}
                                   productName={product.name}
                                   quantity={qty}
+                                  ioq={product.ioq}
                                   showRemoveButton
                                 />
                               </div>

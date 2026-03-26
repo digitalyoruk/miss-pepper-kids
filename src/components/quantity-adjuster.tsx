@@ -6,6 +6,7 @@ import {
   changeCartQuantityWithFeedback,
   setCartQuantityWithFeedback,
 } from "@/lib/cart";
+import { effectiveIoq, snapQuantityDownToIoq } from "@/lib/ioq";
 import { Minus, Plus, Trash2 } from "lucide-react";
 
 const inputClass =
@@ -15,6 +16,8 @@ export type QuantityAdjusterProps = {
   productId: string;
   productName: string;
   quantity: number;
+  /** Sipariş artış miktarı; +/- ve adet yuvarlama buna göre. */
+  ioq?: number | null;
   className?: string;
   showRemoveButton?: boolean;
 };
@@ -27,9 +30,11 @@ export function QuantityAdjuster({
   productId,
   productName,
   quantity,
+  ioq: ioqProp,
   className = "",
   showRemoveButton = false,
 }: QuantityAdjusterProps) {
+  const step = effectiveIoq(ioqProp);
   const [inputValue, setInputValue] = useState("");
   const [focused, setFocused] = useState(false);
 
@@ -49,14 +54,15 @@ export function QuantityAdjuster({
     setFocused(false);
     const trimmed = inputValue.trim();
     if (trimmed === "") {
-      setCartQuantityWithFeedback(productId, 0, productName);
+      setCartQuantityWithFeedback(productId, 0, productName, step);
       setInputValue("0");
       return;
     }
     const n = parseInt(trimmed, 10);
     if (!Number.isNaN(n) && n >= 0) {
-      setCartQuantityWithFeedback(productId, n, productName);
-      setInputValue(String(n));
+      const snapped = n <= 0 ? 0 : snapQuantityDownToIoq(n, step);
+      setCartQuantityWithFeedback(productId, n, productName, step);
+      setInputValue(String(snapped));
     } else {
       setInputValue(String(quantity));
     }
@@ -67,13 +73,17 @@ export function QuantityAdjuster({
     if (v === "" || /^\d+$/.test(v)) setInputValue(v);
   };
 
-  const handleDelta = (delta: number) => {
-    const next = changeCartQuantityWithFeedback(productId, delta, productName);
+  const handleDelta = (sign: -1 | 1) => {
+    const next = changeCartQuantityWithFeedback(
+      productId,
+      sign * step,
+      productName
+    );
     setInputValue(String(next));
   };
 
   const handleRemove = () => {
-    setCartQuantityWithFeedback(productId, 0, productName);
+    setCartQuantityWithFeedback(productId, 0, productName, step);
   };
 
   return (
