@@ -343,6 +343,9 @@ export function UrunlerContent({
                     {prod.categoryName ?? "—"}
                   </p>
                   <p className="text-sm font-medium">{formatPrice(prod.price)}</p>
+                  <p className="text-xs text-muted-foreground">
+                    Birim adeti: {prod.ioq}
+                  </p>
                 </div>
               </article>
             ))}
@@ -357,6 +360,7 @@ export function UrunlerContent({
                   <th className="p-3 font-medium">İsim</th>
                   <th className="p-3 font-medium">Kategori</th>
                   <th className="p-3 font-medium">Fiyat</th>
+                  <th className="p-3 font-medium w-28">Birim adeti</th>
                   <th className="p-3 font-medium w-[130px]">İşlemler</th>
                 </tr>
               </thead>
@@ -386,6 +390,7 @@ export function UrunlerContent({
                       {prod.categoryName ?? "—"}
                     </td>
                     <td className="p-3">{formatPrice(prod.price)}</td>
+                    <td className="p-3 tabular-nums">{prod.ioq}</td>
                     <td className="p-3">
                       <div className="flex items-center gap-1">
                         <Button

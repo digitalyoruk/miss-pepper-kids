@@ -1,0 +1,1 @@
+ALTER TABLE "product" ADD COLUMN "ioq" integer NOT NULL DEFAULT 1;

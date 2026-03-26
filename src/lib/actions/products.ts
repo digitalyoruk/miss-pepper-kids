@@ -6,6 +6,7 @@ import { and, inArray, isNull, count, eq, sql } from "drizzle-orm";
 import { getProductOrderBy, parseSort } from "@/lib/sort";
 import { uploadToMediaBucket } from "@/lib/actions/storage";
 import { toTurkishSearchPattern } from "@/lib/turkish-search";
+import { effectiveIoq } from "@/lib/ioq";
 
 export async function getProductsByIds(ids: string[]) {
   if (ids.length === 0) return [];
@@ -43,6 +44,7 @@ export async function getProductsForPdfCatalog(opts: {
       id: product.id,
       name: product.name,
       price: product.price,
+      ioq: product.ioq,
       image: product.image,
       categoryId: product.categoryId,
       categoryName: category.name,
@@ -57,6 +59,7 @@ export async function getProductsForPdfCatalog(opts: {
     id: p.id,
     name: p.name,
     price: String(p.price),
+    ioq: effectiveIoq(p.ioq),
     image: p.image,
     categoryId: p.categoryId,
     categoryName: p.categoryName ?? null,
@@ -69,6 +72,7 @@ export type ProductListItem = {
   id: string;
   name: string;
   price: string;
+  ioq: number;
   image: string | null;
   categoryId: string | null;
   categoryName: string | null;
@@ -111,6 +115,7 @@ export async function getProductsForPanel(opts: {
       id: product.id,
       name: product.name,
       price: product.price,
+      ioq: product.ioq,
       image: product.image,
       categoryId: product.categoryId,
       categoryName: category.name,
@@ -132,6 +137,7 @@ export async function getProductsForPanel(opts: {
     id: p.id,
     name: p.name,
     price: String(p.price),
+    ioq: effectiveIoq(p.ioq),
     image: p.image,
     categoryId: p.categoryId,
     categoryName: p.categoryName ?? null,
@@ -154,11 +160,13 @@ export async function createProduct(
 ): Promise<CreateProductResult> {
   const name = (formData.get("name") as string)?.trim();
   const priceRaw = (formData.get("price") as string)?.trim();
+  const ioqRaw = (formData.get("ioq") as string)?.trim();
   const categoryId = (formData.get("categoryId") as string)?.trim() || null;
   const imageFile = formData.get("image") as File | null;
 
   if (!name) return { success: false, error: "Ürün adı gerekli." };
   const price = priceRaw ? String(parseFloat(priceRaw.replace(",", ".")) || 0) : "0";
+  const ioq = ioqRaw === "" ? 1 : effectiveIoq(parseInt(ioqRaw, 10));
 
   let imageUrl: string | null = null;
   if (imageFile && imageFile.size > 0) {
@@ -172,6 +180,7 @@ export async function createProduct(
     .values({
       name,
       price,
+      ioq,
       image: imageUrl,
       categoryId: categoryId || null,
     })
@@ -191,11 +200,13 @@ export async function updateProduct(
 ): Promise<UpdateProductResult> {
   const name = (formData.get("name") as string)?.trim();
   const priceRaw = (formData.get("price") as string)?.trim();
+  const ioqRaw = (formData.get("ioq") as string)?.trim();
   const categoryId = (formData.get("categoryId") as string)?.trim() || null;
   const imageFile = formData.get("image") as File | null;
 
   if (!name) return { success: false, error: "Ürün adı gerekli." };
   const price = priceRaw ? String(parseFloat(priceRaw.replace(",", ".")) || 0) : "0";
+  const ioq = ioqRaw === "" ? 1 : effectiveIoq(parseInt(ioqRaw, 10));
 
   const existing = await db
     .select({ id: product.id })
@@ -217,9 +228,10 @@ export async function updateProduct(
   const updatePayload: {
     name: string;
     price: string;
+    ioq: number;
     categoryId: string | null;
     image?: string | null;
-  } = { name, price, categoryId: categoryId || null };
+  } = { name, price, ioq, categoryId: categoryId || null };
   if (imageUrl !== undefined) updatePayload.image = imageUrl;
 
   await db
@@ -266,6 +278,7 @@ export async function cloneProduct(
     .select({
       name: product.name,
       price: product.price,
+      ioq: product.ioq,
       image: product.image,
     })
     .from(product)
@@ -279,6 +292,7 @@ export async function cloneProduct(
     .values({
       name: source.name,
       price: source.price,
+      ioq: effectiveIoq(source.ioq),
       image: source.image,
       categoryId: targetCategoryId || null,
     })

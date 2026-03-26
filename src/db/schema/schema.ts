@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, uuid, numeric, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, uuid, numeric, integer, index } from "drizzle-orm/pg-core";
 
 // ============================================
 // CATEGORIES TABLE
@@ -23,6 +23,8 @@ export const product = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     name: text("name").notNull(),
     price: numeric("price").notNull(),
+    /** Sipariş artış miktarı (sepet +/- ve adet yuvarlama). */
+    ioq: integer("ioq").notNull().default(1),
     image: text("image"),
     categoryId: uuid("category_id"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

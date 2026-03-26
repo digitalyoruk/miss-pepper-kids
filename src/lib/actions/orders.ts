@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProductsByIds } from "@/lib/actions/products";
 import { sendOrderEmails } from "@/lib/email/order";
 import { formatPrice } from "@/lib/cart";
+import { snapQuantityDownToIoq } from "@/lib/ioq";
 
 const REF_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const REF_LENGTH = 6;
@@ -60,15 +61,20 @@ export async function createOrder(input: CreateOrderInput): Promise<CreateOrderR
   const lineItems: { productId: string; name: string; quantity: number; price: string; image: string | null }[] = [];
   for (const [productId, qty] of cartEntries) {
     const product = productMap.get(productId);
-    if (product) {
-      lineItems.push({
-        productId: product.id,
-        name: product.name,
-        quantity: qty,
-        price: formatPrice(product.price),
-        image: product.image ?? null,
-      });
-    }
+    if (!product) continue;
+    const quantity = snapQuantityDownToIoq(qty, product.ioq);
+    if (quantity <= 0) continue;
+    lineItems.push({
+      productId: product.id,
+      name: product.name,
+      quantity,
+      price: formatPrice(product.price),
+      image: product.image ?? null,
+    });
+  }
+
+  if (lineItems.length === 0) {
+    return { success: false, error: "Sepette geçerli ürün bulunamadı." };
   }
 
   const supabase = createAdminClient();
