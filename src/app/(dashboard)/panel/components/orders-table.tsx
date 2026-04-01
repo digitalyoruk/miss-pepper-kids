@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Trash2 } from "lucide-react";
+import { FileDown, Trash2 } from "lucide-react";
 
 interface OrdersTableProps {
   orders: OrderRow[];
@@ -108,18 +108,38 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                   {formatOrderDate(order.created_at)}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
-                  onClick={(e) => handleDeleteClick(e, order)}
-                  title="Siparişi sil"
-                  aria-label="Siparişi sil"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                <div className="flex items-center gap-0.5">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9"
+                    title="PDF’yi aç"
+                    aria-label="PDF’yi aç"
+                    asChild
+                  >
+                    <a
+                      href={`/api/panel/orders/${encodeURIComponent(order.reference_number)}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <FileDown className="h-4 w-4" />
+                    </a>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-9 w-9 text-destructive hover:text-destructive hover:bg-destructive/10"
+                    onClick={(e) => handleDeleteClick(e, order)}
+                    title="Siparişi sil"
+                    aria-label="Siparişi sil"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
                 <div className="text-right">
                   <p className="text-sm font-medium">{formatPrice(order.total_price)}</p>
                   <p className="text-xs text-muted-foreground">{order.item_count} adet</p>
@@ -142,6 +162,7 @@ export function OrdersTable({ orders }: OrdersTableProps) {
               <th className="px-4 py-3 font-medium">Tarih</th>
               <th className="px-4 py-3 font-medium text-right">Adet</th>
               <th className="px-4 py-3 font-medium text-right">Toplam</th>
+              <th className="px-4 py-3 w-10" aria-label="PDF" />
               <th className="px-4 py-3 w-10" aria-label="Sil" />
             </tr>
           </thead>
@@ -183,6 +204,17 @@ export function OrdersTable({ orders }: OrdersTableProps) {
                 <td className="px-4 py-3 text-right">{order.item_count}</td>
                 <td className="px-4 py-3 text-right font-medium">
                   {formatPrice(order.total_price)}
+                </td>
+                <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
+                  <Button variant="ghost" size="icon" className="h-9 w-9" title="PDF’yi aç" aria-label="PDF’yi aç" asChild>
+                    <a
+                      href={`/api/panel/orders/${encodeURIComponent(order.reference_number)}/pdf`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <FileDown className="h-4 w-4" />
+                    </a>
+                  </Button>
                 </td>
                 <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
                   <Button
