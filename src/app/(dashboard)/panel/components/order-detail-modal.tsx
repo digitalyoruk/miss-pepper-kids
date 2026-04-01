@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { FileDown, Loader2, Minus, Plus, Trash2 } from "lucide-react";
 
 const PLACEHOLDER = "/placeholder.svg";
 
@@ -334,7 +334,21 @@ export function OrderDetailModal({
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="overflow-hidden flex flex-col p-0 gap-0 h-[100dvh] max-h-[100dvh] w-[calc(100vw-1rem)] max-w-5xl md:h-auto md:max-h-[min(92vh,880px)] md:rounded-lg">
           <DialogHeader className="px-5 pt-5 pb-3 shrink-0 border-b border-border sm:px-6 sm:pt-6">
-            <DialogTitle>Sipariş detayları</DialogTitle>
+            <div className="flex flex-col gap-3 pr-8 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <DialogTitle className="text-left">Sipariş detayları</DialogTitle>
+              {order && !loading && (
+                <Button variant="outline" size="sm" className="shrink-0 w-fit" asChild>
+                  <a
+                    href={`/api/panel/orders/${encodeURIComponent(order.reference_number)}/pdf`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <FileDown className="h-4 w-4 mr-2" aria-hidden />
+                    PDF aç
+                  </a>
+                </Button>
+              )}
+            </div>
           </DialogHeader>
 
           <div className="overflow-y-auto px-5 py-4 flex-1 min-h-0 sm:px-6 sm:py-5">
