@@ -30,7 +30,7 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="mt-auto w-full border-t border-gray-200 bg-gray-50/80">
+    <footer className="w-full border-t border-gray-200 bg-gray-50/80">
       <div className="container mx-auto px-5 py-10 sm:px-4 sm:py-8">
         {/* Top section: logo + contact */}
         <div className="flex flex-col items-center gap-8 sm:flex-row sm:items-center sm:justify-between">

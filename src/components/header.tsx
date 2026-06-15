@@ -12,7 +12,7 @@ type HeaderProps = {
 
 function Header({ showPanelBanner = false }: HeaderProps) {
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-gray-200 bg-white">
+    <header className="z-50 w-full shrink-0 border-b border-gray-200 bg-white">
       {showPanelBanner && (
         <div className="bg-primary/10 text-primary border-b border-gray-200 px-4 py-1.5 text-center text-sm">
           <Link

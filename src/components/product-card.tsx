@@ -101,7 +101,7 @@ export default function ProductCard({ product }: ProductCardProps) {
               onClick={handleAdd}
               className="w-full h-7"
               size="sm"
-              variant="outline"
+              variant="destructive"
               disabled={!hasValidId}
             >
               Sepete Ekle
