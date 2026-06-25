@@ -14,6 +14,7 @@ const PRESETS: Record<
   MediaImagePreset,
   {
     width: number;
+    height?: number;
     quality: number;
     resize: "contain" | "cover";
     format?: "origin";
@@ -23,8 +24,8 @@ const PRESETS: Record<
   thumb: { width: 128, quality: 70, resize: "contain" },
   /** Product grid cards (~200–400px display). */
   card: { width: 400, quality: 75, resize: "contain" },
-  /** Homepage category avatars (~80px display). */
-  category: { width: 160, quality: 75, resize: "cover" },
+  /** Homepage category circles (~80px display) — square crop required. */
+  category: { width: 160, height: 160, quality: 75, resize: "cover" },
   /** Lightbox / zoom view. */
   lightbox: { width: 1200, quality: 82, resize: "contain" },
   /** PDF catalog & order PDF embeds (keep source format for pdf-lib). */
@@ -67,9 +68,10 @@ export function getMediaImageUrl(
   const renderBase = toRenderBaseUrl(trimmed);
   if (!renderBase) return trimmed;
 
-  const { width, quality, resize, format } = PRESETS[preset];
+  const { width, height, quality, resize, format } = PRESETS[preset];
   const out = new URL(renderBase);
   out.searchParams.set("width", String(width));
+  if (height != null) out.searchParams.set("height", String(height));
   out.searchParams.set("quality", String(quality));
   out.searchParams.set("resize", resize);
   if (format) out.searchParams.set("format", format);
