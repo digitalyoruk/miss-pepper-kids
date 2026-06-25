@@ -41,6 +41,7 @@ export function ImageDropzone({
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     accept: IMAGE_ACCEPT,
     maxFiles: 1,
+    maxSize: 10 * 1024 * 1024,
     disabled,
     onDrop: (accepted) => {
       onChange(accepted[0] ?? null);
@@ -70,9 +71,14 @@ export function ImageDropzone({
             />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Görseli sürükleyip bırakın veya tıklayarak seçin
-          </p>
+          <div>
+            <p className="text-sm text-muted-foreground">
+              Görseli sürükleyip bırakın veya tıklayarak seçin
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">
+              Yüklemeden önce otomatik sıkıştırılır (en fazla 10 MB).
+            </p>
+          </div>
         )}
       </div>
       {value && (

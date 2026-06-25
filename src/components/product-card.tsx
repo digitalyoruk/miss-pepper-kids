@@ -9,17 +9,14 @@ import { Button } from "@/components/ui/button";
 import { QuantityAdjuster } from "@/components/quantity-adjuster";
 import { formatPrice, getCartQuantity, addToCartWithFeedback } from "@/lib/cart";
 import { effectiveIoq } from "@/lib/ioq";
+import {
+  isValidImageUrl,
+  PLACEHOLDER_IMAGE,
+  resolveImageUrl,
+} from "@/lib/media-image";
 
 interface ProductCardProps {
   product: Product;
-}
-
-const PLACEHOLDER = "/placeholder.svg";
-
-function isValidImageUrl(url: string | null | undefined): boolean {
-  if (url == null || typeof url !== "string") return false;
-  const t = url.trim();
-  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"));
 }
 
 export default function ProductCard({ product }: ProductCardProps) {
@@ -28,11 +25,12 @@ export default function ProductCard({ product }: ProductCardProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const hasValidId = Boolean(productId);
   const [imgError, setImgError] = useState(false);
-  const imageSrc = isValidImageUrl(product.image) ? product.image!.trim() : PLACEHOLDER;
-  const displaySrc = imgError ? PLACEHOLDER : imageSrc;
-  const isExternalSrc = imageSrc.startsWith("http");
+  const hasRemoteImage = isValidImageUrl(product.image) && product.image!.trim().startsWith("http");
+  const thumbSrc = imgError
+    ? PLACEHOLDER_IMAGE
+    : resolveImageUrl(product.image, "card");
+  const lightboxSrc = resolveImageUrl(product.image, "lightbox");
 
-  // Reset error state when product or image URL changes so we retry loading
   useEffect(() => {
     setImgError(false);
   }, [productId, product.image]);
@@ -66,12 +64,13 @@ export default function ProductCard({ product }: ProductCardProps) {
         aria-label={`${product.name} büyüt`}
       >
         <Image
-          src={displaySrc}
+          src={thumbSrc}
           alt={product.name}
           fill
           className="object-contain"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 25vw"
-          unoptimized={isExternalSrc}
+          sizes="(max-width: 768px) 50vw, (max-width: 1200px) 33vw, 20vw"
+          unoptimized={hasRemoteImage}
+          loading="lazy"
           onError={() => setImgError(true)}
         />
       </button>
@@ -79,7 +78,11 @@ export default function ProductCard({ product }: ProductCardProps) {
       <Lightbox
         open={lightboxOpen}
         close={() => setLightboxOpen(false)}
-        slides={[{ src: displaySrc, alt: product.name }]}
+        slides={
+          lightboxOpen
+            ? [{ src: lightboxSrc, alt: product.name }]
+            : []
+        }
         carousel={{ finite: true }}
         render={{
           buttonPrev: () => null,

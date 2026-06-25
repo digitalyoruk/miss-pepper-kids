@@ -25,16 +25,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FileDown, Loader2, Minus, Plus, Trash2 } from "lucide-react";
-
-const PLACEHOLDER = "/placeholder.svg";
-
-function getItemImageSrc(image: string | null | undefined): string {
-  if (image == null || typeof image !== "string") return PLACEHOLDER;
-  const t = image.trim();
-  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"))
-    ? t
-    : PLACEHOLDER;
-}
+import { resolveImageUrl } from "@/lib/media-image";
 
 function priceInputFromStored(p: string): string {
   const n = Number(p);
@@ -488,7 +479,7 @@ export function OrderDetailModal({
                         </thead>
                         <tbody>
                           {visibleItems.map((item) => {
-                            const imageSrc = getItemImageSrc(item.image);
+                            const imageSrc = resolveImageUrl(item.image, "thumb");
                             const linePreview = previewLineTotal(
                               item,
                               qtyInputs[item.id],
@@ -605,7 +596,7 @@ export function OrderDetailModal({
                     {/* Mobil: kartlar */}
                     <div className="md:hidden space-y-4">
                       {visibleItems.map((item) => {
-                        const imageSrc = getItemImageSrc(item.image);
+                        const imageSrc = resolveImageUrl(item.image, "thumb");
                         return (
                           <div
                             key={item.id}

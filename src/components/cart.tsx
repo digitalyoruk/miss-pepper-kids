@@ -22,15 +22,7 @@ import { toast } from "sonner";
 
 const CART_PARAM = "cart";
 const OPEN_VALUE = "open";
-const PLACEHOLDER = "/placeholder.svg";
-
-function getCartImageSrc(image: string | null | undefined): string {
-  if (image == null || typeof image !== "string") return PLACEHOLDER;
-  const t = image.trim();
-  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"))
-    ? t
-    : PLACEHOLDER;
-}
+import { resolveImageUrl } from "@/lib/media-image";
 
 function useCartCount(): number {
   const [count, setCount] = useState(0);
@@ -333,7 +325,7 @@ export function CartDrawer() {
                       {cartEntries.map(([productId, qty]) => {
                         const product = productMap.get(productId);
                         if (!product) return null;
-                        const imageSrc = getCartImageSrc(product.image);
+                        const imageSrc = resolveImageUrl(product.image, "thumb");
                         return (
                           <li
                             key={productId}

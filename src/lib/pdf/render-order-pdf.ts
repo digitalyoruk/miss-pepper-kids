@@ -2,6 +2,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
+import { getMediaImageUrl } from "@/lib/media-image";
 import type { OrderDetail } from "@/lib/actions/orders";
 import { formatPrice } from "@/lib/cart";
 
@@ -17,7 +18,9 @@ function resolveImageUrl(
   if (image == null || typeof image !== "string") return null;
   const t = image.trim();
   if (!t) return null;
-  if (t.startsWith("http://") || t.startsWith("https://")) return t;
+  if (t.startsWith("http://") || t.startsWith("https://")) {
+    return getMediaImageUrl(t, "pdf");
+  }
   if (t.startsWith("/")) return `${origin}${t}`;
   return null;
 }

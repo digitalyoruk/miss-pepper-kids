@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/cart";
+import { resolveImageUrl } from "@/lib/media-image";
 
 interface SiparisPageProps {
   searchParams: Promise<{ ref?: string }>;
@@ -34,14 +35,6 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
     .order("id", { ascending: true });
 
   const items = itemsData ?? [];
-
-  function getItemImageSrc(image: string | null | undefined): string {
-    if (image == null || typeof image !== "string") return "/placeholder.svg";
-    const t = image.trim();
-    return t.length > 0 && (t.startsWith("http") || t.startsWith("/"))
-      ? t
-      : "/placeholder.svg";
-  }
 
   const totalQuantity = items.reduce((sum, i) => sum + Number(i.quantity), 0);
   const totalPrice = items.reduce(
@@ -102,7 +95,7 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
           <h2 className="text-lg font-semibold mb-4">Siparişteki ürünler</h2>
           <ul className="space-y-4">
             {items.map((item) => {
-              const imageSrc = getItemImageSrc(item.image);
+              const imageSrc = resolveImageUrl(item.image, "thumb");
               return (
               <li
                 key={item.id}
