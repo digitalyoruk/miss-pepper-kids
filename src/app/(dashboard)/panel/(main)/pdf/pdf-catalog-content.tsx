@@ -26,6 +26,7 @@ import type { CategoryListItem } from "@/lib/actions/categories";
 import type { ProductListItem } from "@/lib/actions/products";
 import { parseSort, type SortValue } from "@/lib/sort";
 import { cn } from "@/lib/utils";
+import { getMediaImageUrl } from "@/lib/media-image";
 
 const LOGO_URL = "/logo.jpg";
 const ALL_CATEGORIES_VALUE = "__all__";
@@ -223,7 +224,10 @@ export function PdfCatalogContent() {
     };
 
     worker.postMessage({
-      products: selectedProducts,
+      products: selectedProducts.map((p) => ({
+        ...p,
+        image: p.image ? getMediaImageUrl(p.image, "pdf") : p.image,
+      })),
       categoryName,
       logoUrl,
       logoAspect,

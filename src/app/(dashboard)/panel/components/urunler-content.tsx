@@ -34,6 +34,7 @@ import {
   type SortValue,
 } from "@/lib/sort";
 import { TbPlus } from "react-icons/tb";
+import { PLACEHOLDER_IMAGE, resolveImageUrl } from "@/lib/media-image";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -292,8 +293,8 @@ export function UrunlerContent({
                     <Image
                       src={
                         failedImageIds.has(prod.id)
-                          ? "/placeholder.svg"
-                          : prod.image ?? "/placeholder.svg"
+                          ? PLACEHOLDER_IMAGE
+                          : resolveImageUrl(prod.image, "thumb")
                       }
                       alt=""
                       fill
@@ -372,8 +373,8 @@ export function UrunlerContent({
                         <Image
                           src={
                             failedImageIds.has(prod.id)
-                              ? "/placeholder.svg"
-                              : prod.image ?? "/placeholder.svg"
+                              ? PLACEHOLDER_IMAGE
+                              : resolveImageUrl(prod.image, "thumb")
                           }
                           alt=""
                           fill
