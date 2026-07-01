@@ -1,7 +1,12 @@
-/** Supabase Storage public object URL → render/transform URL helpers. */
+/** Supabase Storage public object URL → wsrv.nl resize URL helpers. */
+
+const WSRV_ORIGIN = "https://wsrv.nl";
 
 const SUPABASE_OBJECT_PUBLIC_RE =
   /^(.+\/storage\/v1)\/object\/public\/(.+)$/;
+
+const SUPABASE_RENDER_PUBLIC_RE =
+  /^(.+\/storage\/v1)\/render\/image\/public\/(.+)$/;
 
 export type MediaImagePreset =
   | "thumb"
@@ -40,20 +45,22 @@ export function isSupabaseMediaUrl(url: string): boolean {
   );
 }
 
-function toRenderBaseUrl(url: string): string | null {
+/** Normalize Supabase object or legacy render URLs to a public object URL. */
+function toObjectPublicUrl(url: string): string | null {
   const trimmed = url.trim().split("?")[0]!;
   const objectMatch = trimmed.match(SUPABASE_OBJECT_PUBLIC_RE);
   if (objectMatch) {
-    return `${objectMatch[1]}/render/image/public/${objectMatch[2]}`;
+    return `${objectMatch[1]}/object/public/${objectMatch[2]}`;
   }
-  if (trimmed.includes("/storage/v1/render/image/public/")) {
-    return trimmed;
+  const renderMatch = trimmed.match(SUPABASE_RENDER_PUBLIC_RE);
+  if (renderMatch) {
+    return `${renderMatch[1]}/object/public/${renderMatch[2]}`;
   }
   return null;
 }
 
 /**
- * Return a Supabase transform URL sized for the given preset.
+ * Return a wsrv.nl transform URL sized for the given preset.
  * Non-Supabase and local paths are returned unchanged.
  */
 export function getMediaImageUrl(
@@ -65,16 +72,21 @@ export function getMediaImageUrl(
   if (!trimmed) return "";
   if (!trimmed.startsWith("http")) return trimmed;
 
-  const renderBase = toRenderBaseUrl(trimmed);
-  if (!renderBase) return trimmed;
+  const objectUrl = toObjectPublicUrl(trimmed);
+  if (!objectUrl) return trimmed;
 
   const { width, height, quality, resize, format } = PRESETS[preset];
-  const out = new URL(renderBase);
-  out.searchParams.set("width", String(width));
-  if (height != null) out.searchParams.set("height", String(height));
-  out.searchParams.set("quality", String(quality));
-  out.searchParams.set("resize", resize);
-  if (format) out.searchParams.set("format", format);
+  const out = new URL(`${WSRV_ORIGIN}/`);
+  out.searchParams.set("url", objectUrl);
+  out.searchParams.set("w", String(width));
+  if (height != null) out.searchParams.set("h", String(height));
+  out.searchParams.set("q", String(quality));
+  out.searchParams.set("fit", resize === "cover" ? "cover" : "inside");
+  if (format === "origin") {
+    out.searchParams.set("output", "jpg");
+  } else {
+    out.searchParams.set("output", "webp");
+  }
   return out.toString();
 }
 
