@@ -25,15 +25,10 @@ const PRESETS: Record<
     format?: "origin";
   }
 > = {
-  /** Cart, order rows, panel table thumbnails (~64px display). */
   thumb: { width: 128, quality: 70, resize: "contain" },
-  /** Product grid cards (~200–400px display). */
   card: { width: 400, quality: 75, resize: "contain" },
-  /** Homepage category circles (~80px display) — square crop required. */
   category: { width: 160, height: 160, quality: 75, resize: "cover" },
-  /** Lightbox / zoom view. */
   lightbox: { width: 1200, quality: 82, resize: "contain" },
-  /** PDF catalog & order PDF embeds (keep source format for pdf-lib). */
   pdf: { width: 320, quality: 75, resize: "contain", format: "origin" },
 };
 
@@ -46,7 +41,7 @@ export function isSupabaseMediaUrl(url: string): boolean {
 }
 
 /** Normalize Supabase object or legacy render URLs to a public object URL. */
-function toObjectPublicUrl(url: string): string | null {
+export function toObjectPublicUrl(url: string): string | null {
   const trimmed = url.trim().split("?")[0]!;
   const objectMatch = trimmed.match(SUPABASE_OBJECT_PUBLIC_RE);
   if (objectMatch) {
@@ -59,9 +54,25 @@ function toObjectPublicUrl(url: string): string | null {
   return null;
 }
 
+export function isValidImageUrl(url: string | null | undefined): boolean {
+  if (url == null || typeof url !== "string") return false;
+  const t = url.trim();
+  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"));
+}
+
+export const PLACEHOLDER_IMAGE = "/placeholder.svg";
+
+/** Direct Supabase (or other) URL without wsrv.nl proxy. */
+export function getOriginalMediaUrl(url: string | null | undefined): string {
+  if (!isValidImageUrl(url)) return PLACEHOLDER_IMAGE;
+  const trimmed = url!.trim();
+  if (trimmed.startsWith("/")) return trimmed;
+  return toObjectPublicUrl(trimmed) ?? trimmed;
+}
+
 /**
  * Return a wsrv.nl transform URL sized for the given preset.
- * Non-Supabase and local paths are returned unchanged.
+ * Non-Supabase HTTP URLs are also proxied through wsrv.nl.
  */
 export function getMediaImageUrl(
   url: string | null | undefined,
@@ -72,16 +83,15 @@ export function getMediaImageUrl(
   if (!trimmed) return "";
   if (!trimmed.startsWith("http")) return trimmed;
 
-  const objectUrl = toObjectPublicUrl(trimmed);
-  if (!objectUrl) return trimmed;
-
+  const sourceUrl = toObjectPublicUrl(trimmed) ?? trimmed;
   const { width, height, quality, resize, format } = PRESETS[preset];
   const out = new URL(`${WSRV_ORIGIN}/`);
-  out.searchParams.set("url", objectUrl);
+  out.searchParams.set("url", sourceUrl);
   out.searchParams.set("w", String(width));
   if (height != null) out.searchParams.set("h", String(height));
   out.searchParams.set("q", String(quality));
   out.searchParams.set("fit", resize === "cover" ? "cover" : "inside");
+  out.searchParams.set("n", "-1");
   if (format === "origin") {
     out.searchParams.set("output", "jpg");
   } else {
@@ -90,21 +100,40 @@ export function getMediaImageUrl(
   return out.toString();
 }
 
-export function isValidImageUrl(url: string | null | undefined): boolean {
-  if (url == null || typeof url !== "string") return false;
-  const t = url.trim();
-  return t.length > 0 && (t.startsWith("http") || t.startsWith("/"));
+export type OptimizedImageSources = {
+  /** wsrv.nl optimized URL (or original for local paths). */
+  primary: string;
+  /** Original Supabase/direct URL — used when wsrv.nl fails. */
+  fallback: string;
+};
+
+export function getOptimizedImageSources(
+  url: string | null | undefined,
+  preset: MediaImagePreset
+): OptimizedImageSources {
+  if (!isValidImageUrl(url)) {
+    return { primary: PLACEHOLDER_IMAGE, fallback: PLACEHOLDER_IMAGE };
+  }
+
+  const trimmed = url!.trim();
+  if (trimmed.startsWith("/")) {
+    return { primary: trimmed, fallback: trimmed };
+  }
+
+  const original = getOriginalMediaUrl(trimmed);
+  const optimized = getMediaImageUrl(trimmed, preset);
+
+  if (optimized === original || optimized === trimmed) {
+    return { primary: original, fallback: original };
+  }
+
+  return { primary: optimized, fallback: original };
 }
 
-export const PLACEHOLDER_IMAGE = "/placeholder.svg";
-
+/** @deprecated Use getOptimizedImageSources for components with fallback. */
 export function resolveImageUrl(
   url: string | null | undefined,
   preset: MediaImagePreset
 ): string {
-  if (!isValidImageUrl(url)) return PLACEHOLDER_IMAGE;
-  const trimmed = url!.trim();
-  if (trimmed.startsWith("/")) return trimmed;
-  if (isSupabaseMediaUrl(trimmed)) return getMediaImageUrl(trimmed, preset);
-  return trimmed;
+  return getOptimizedImageSources(url, preset).primary;
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { OptimizedImage } from "@/components/optimized-image";
 import { toast } from "sonner";
 import {
   getOrderWithItems,
@@ -25,7 +25,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FileDown, Loader2, Minus, Plus, Trash2 } from "lucide-react";
-import { resolveImageUrl } from "@/lib/media-image";
 
 function priceInputFromStored(p: string): string {
   const n = Number(p);
@@ -479,7 +478,6 @@ export function OrderDetailModal({
                         </thead>
                         <tbody>
                           {visibleItems.map((item) => {
-                            const imageSrc = resolveImageUrl(item.image, "thumb");
                             const linePreview = previewLineTotal(
                               item,
                               qtyInputs[item.id],
@@ -492,13 +490,13 @@ export function OrderDetailModal({
                               >
                                 <td className="px-3 py-2.5">
                                   <div className="relative w-11 h-11 rounded-md overflow-hidden bg-muted shrink-0">
-                                    <Image
-                                      src={imageSrc}
+                                    <OptimizedImage
+                                      imageUrl={item.image}
+                                      preset="thumb"
                                       alt=""
                                       fill
                                       className="object-cover"
                                       sizes="44px"
-                                      unoptimized={imageSrc.startsWith("http")}
                                     />
                                   </div>
                                 </td>
@@ -595,22 +593,20 @@ export function OrderDetailModal({
 
                     {/* Mobil: kartlar */}
                     <div className="md:hidden space-y-4">
-                      {visibleItems.map((item) => {
-                        const imageSrc = resolveImageUrl(item.image, "thumb");
-                        return (
+                      {visibleItems.map((item) => (
                           <div
                             key={item.id}
                             className="rounded-lg border border-border bg-muted/20 p-3 space-y-3"
                           >
                             <div className="flex gap-3">
                               <div className="relative w-14 h-14 shrink-0 rounded-md overflow-hidden bg-muted">
-                                <Image
-                                  src={imageSrc}
+                                <OptimizedImage
+                                  imageUrl={item.image}
+                                  preset="thumb"
                                   alt=""
                                   fill
                                   className="object-cover"
                                   sizes="56px"
-                                  unoptimized={imageSrc.startsWith("http")}
                                 />
                               </div>
                               <p className="font-medium text-sm leading-snug pt-0.5">
@@ -714,8 +710,7 @@ export function OrderDetailModal({
                               Satırı sil
                             </Button>
                           </div>
-                        );
-                      })}
+                      ))}
                     </div>
                   </>
                 )}

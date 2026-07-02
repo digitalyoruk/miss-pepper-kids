@@ -76,7 +76,7 @@ export function ImageDropzone({
               Görseli sürükleyip bırakın veya tıklayarak seçin
             </p>
             <p className="text-xs text-muted-foreground mt-1">
-              Yüklemeden önce otomatik sıkıştırılır (en fazla 10 MB).
+              Yüklemeden önce WebP olarak sıkıştırılır (en fazla 10 MB).
             </p>
           </div>
         )}

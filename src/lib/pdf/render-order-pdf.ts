@@ -2,7 +2,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { readFile } from "fs/promises";
 import path from "path";
 import { PDFDocument, rgb, type PDFFont } from "pdf-lib";
-import { getMediaImageUrl } from "@/lib/media-image";
+import { getMediaImageUrl, getOriginalMediaUrl } from "@/lib/media-image";
 import type { OrderDetail } from "@/lib/actions/orders";
 import { formatPrice } from "@/lib/cart";
 
@@ -14,28 +14,45 @@ const FONT_FILE = path.join(
 function resolveImageUrl(
   image: string | null | undefined,
   origin: string
-): string | null {
+): { primary: string; fallback: string } | null {
   if (image == null || typeof image !== "string") return null;
   const t = image.trim();
   if (!t) return null;
   if (t.startsWith("http://") || t.startsWith("https://")) {
-    return getMediaImageUrl(t, "pdf");
+    const original = getOriginalMediaUrl(t);
+    const optimized = getMediaImageUrl(t, "pdf");
+    return { primary: optimized, fallback: original };
   }
-  if (t.startsWith("/")) return `${origin}${t}`;
+  if (t.startsWith("/")) {
+    const local = `${origin}${t}`;
+    return { primary: local, fallback: local };
+  }
   return null;
 }
 
-async function embedRemoteImage(pdfDoc: PDFDocument, url: string) {
+async function tryEmbedFromUrl(pdfDoc: PDFDocument, url: string) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) return null;
+  const buf = new Uint8Array(await res.arrayBuffer());
+  if (buf.length < 4) return null;
+  if (buf[0] === 0xff && buf[1] === 0xd8) return pdfDoc.embedJpg(buf);
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    return pdfDoc.embedPng(buf);
+  }
+  return null;
+}
+
+async function embedRemoteImage(
+  pdfDoc: PDFDocument,
+  urls: { primary: string; fallback: string }
+) {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) return null;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.length < 4) return null;
-    if (buf[0] === 0xff && buf[1] === 0xd8) return pdfDoc.embedJpg(buf);
-    if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
-      return pdfDoc.embedPng(buf);
-    }
-    return null;
+    return (
+      (await tryEmbedFromUrl(pdfDoc, urls.primary)) ??
+      (urls.fallback !== urls.primary
+        ? await tryEmbedFromUrl(pdfDoc, urls.fallback)
+        : null)
+    );
   } catch {
     return null;
   }
