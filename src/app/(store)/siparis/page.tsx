@@ -1,10 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
+import { OptimizedImage } from "@/components/optimized-image";
 import { formatPrice } from "@/lib/cart";
-import { resolveImageUrl } from "@/lib/media-image";
 
 interface SiparisPageProps {
   searchParams: Promise<{ ref?: string }>;
@@ -94,21 +93,19 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
         <div className="rounded-lg border border-border bg-card p-6 mt-6">
           <h2 className="text-lg font-semibold mb-4">Siparişteki ürünler</h2>
           <ul className="space-y-4">
-            {items.map((item) => {
-              const imageSrc = resolveImageUrl(item.image, "thumb");
-              return (
+            {items.map((item) => (
               <li
                 key={item.id}
                 className="flex gap-4 py-3 border-b border-border last:border-0 last:pb-0"
               >
                 <div className="relative w-16 h-16 shrink-0 rounded-md overflow-hidden bg-muted">
-                  <Image
-                    src={imageSrc}
+                  <OptimizedImage
+                    imageUrl={item.image}
+                    preset="thumb"
                     alt={item.name}
                     fill
                     className="object-cover"
                     sizes="64px"
-                    unoptimized={imageSrc.startsWith("http")}
                   />
                 </div>
                 <div className="min-w-0 flex-1">
@@ -118,8 +115,7 @@ export default async function SiparisPage({ searchParams }: SiparisPageProps) {
                   </p>
                 </div>
               </li>
-            );
-            })}
+            ))}
           </ul>
         </div>
       )}

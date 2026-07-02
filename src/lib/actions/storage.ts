@@ -10,7 +10,7 @@ const MAX_DIMENSION: Record<string, number> = {
   categories: 800,
 };
 
-const JPEG_QUALITY = 82;
+const WEBP_QUALITY = 82;
 
 async function optimizeImageBuffer(
   file: File,
@@ -27,17 +27,17 @@ async function optimizeImageBuffer(
         fit: "inside",
         withoutEnlargement: true,
       })
-      .jpeg({ quality: JPEG_QUALITY, mozjpeg: true })
+      .webp({ quality: WEBP_QUALITY, effort: 4 })
       .toBuffer();
 
-    return { buffer, contentType: "image/jpeg", ext: "jpg" };
+    return { buffer, contentType: "image/webp", ext: "webp" };
   } catch {
     return { error: "Görsel işlenemedi. Lütfen geçerli bir JPEG, PNG veya WebP yükleyin." };
   }
 }
 
 /**
- * Upload an optimized JPEG to the media bucket and return its public URL.
+ * Upload an optimized WebP to the media bucket and return its public URL.
  * Images are resized (max 1200px products / 800px categories) before upload.
  */
 export async function uploadToMediaBucket(

@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,10 +18,10 @@ import type { Product } from "@/db/schema";
 import { QuantityAdjuster } from "@/components/quantity-adjuster";
 import { ShoppingCart, X, ArrowLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { OptimizedImage } from "@/components/optimized-image";
 
 const CART_PARAM = "cart";
 const OPEN_VALUE = "open";
-import { resolveImageUrl } from "@/lib/media-image";
 
 function useCartCount(): number {
   const [count, setCount] = useState(0);
@@ -325,20 +324,20 @@ export function CartDrawer() {
                       {cartEntries.map(([productId, qty]) => {
                         const product = productMap.get(productId);
                         if (!product) return null;
-                        const imageSrc = resolveImageUrl(product.image, "thumb");
+                        const imageSrc = product.image;
                         return (
                           <li
                             key={productId}
                             className="flex gap-3 rounded-lg border border-border p-3"
                           >
                             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
-                              <Image
-                                src={imageSrc}
+                              <OptimizedImage
+                                imageUrl={imageSrc}
+                                preset="thumb"
                                 alt={product.name}
                                 fill
                                 className="object-contain"
                                 sizes="64px"
-                                unoptimized={imageSrc.startsWith("http")}
                               />
                             </div>
                             <div className="min-w-0 flex-1">

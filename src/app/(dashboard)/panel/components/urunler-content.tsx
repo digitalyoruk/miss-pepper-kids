@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useState, useEffect, useRef } from "react";
-import Image from "next/image";
+import { OptimizedImage } from "@/components/optimized-image";
 import { useRouter } from "next/navigation";
 import { useQueryState, parseAsString } from "nuqs";
 import { Search, Pencil, Trash2, Copy, Percent } from "lucide-react";
@@ -34,7 +34,6 @@ import {
   type SortValue,
 } from "@/lib/sort";
 import { TbPlus } from "react-icons/tb";
-import { PLACEHOLDER_IMAGE, resolveImageUrl } from "@/lib/media-image";
 
 const PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -93,7 +92,6 @@ export function UrunlerContent({
   const router = useRouter();
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<ProductListItem | null>(null);
-  const [failedImageIds, setFailedImageIds] = useState<Set<string>>(new Set());
   const [deleteConfirmProduct, setDeleteConfirmProduct] =
     useState<ProductListItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -290,19 +288,13 @@ export function UrunlerContent({
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="relative h-14 w-14 shrink-0 rounded overflow-hidden bg-muted">
-                    <Image
-                      src={
-                        failedImageIds.has(prod.id)
-                          ? PLACEHOLDER_IMAGE
-                          : resolveImageUrl(prod.image, "thumb")
-                      }
+                    <OptimizedImage
+                      imageUrl={prod.image}
+                      preset="thumb"
                       alt=""
                       fill
                       className="object-cover"
                       unoptimized
-                      onError={() =>
-                        setFailedImageIds((prev) => new Set(prev).add(prod.id))
-                      }
                     />
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
@@ -370,19 +362,13 @@ export function UrunlerContent({
                   <tr key={prod.id} className="border-b border-border last:border-0">
                     <td className="p-3">
                       <div className="relative h-12 w-12 rounded overflow-hidden bg-muted">
-                        <Image
-                          src={
-                            failedImageIds.has(prod.id)
-                              ? PLACEHOLDER_IMAGE
-                              : resolveImageUrl(prod.image, "thumb")
-                          }
+                        <OptimizedImage
+                          imageUrl={prod.image}
+                          preset="thumb"
                           alt=""
                           fill
                           className="object-cover"
                           unoptimized
-                          onError={() =>
-                            setFailedImageIds((prev) => new Set(prev).add(prod.id))
-                          }
                         />
                       </div>
                     </td>
