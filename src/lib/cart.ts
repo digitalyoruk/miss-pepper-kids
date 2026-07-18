@@ -1,8 +1,9 @@
 import { toast } from "sonner";
 import { effectiveIoq, snapQuantityDownToIoq } from "@/lib/ioq";
 
-const CART_STORAGE_KEY = "elifisegitimi-cart";
-const CART_ORDER_FORM_KEY = "elifisegitimi-cart-order-form";
+/** Demo clone: ayrı key — localhost'ta Elif sepetiyle karışmasın. */
+const CART_STORAGE_KEY = "miss-pepper-kids-cart";
+const CART_ORDER_FORM_KEY = "miss-pepper-kids-cart-order-form";
 
 export type Cart = Record<string, number>;
 
@@ -58,11 +59,11 @@ export function setOrderForm(form: Partial<OrderForm>): void {
 }
 
 export function formatPrice(price: string | null): string {
-  if (!price) return "₺0,00";
+  if (!price) return "$0.00";
   const numPrice = parseFloat(price);
-  return new Intl.NumberFormat("tr-TR", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "TRY",
+    currency: "USD",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(numPrice);
@@ -120,6 +121,24 @@ export function addToCart(productId: string, delta: number = 1): number {
 
 export function clearCart(): void {
   saveCartToStorage({});
+}
+
+/** Sepetten DB'de bulunamayan ürün ID'lerini siler (eski/başka proje sepeti). */
+export function pruneMissingCartProducts(foundProductIds: string[]): void {
+  const found = new Set(foundProductIds);
+  const cart = getCartFromStorage();
+  let changed = false;
+  const next: Cart = {};
+  for (const [id, qty] of Object.entries(cart)) {
+    if (qty > 0 && found.has(id)) {
+      next[id] = qty;
+    } else if (qty > 0 && !found.has(id)) {
+      changed = true;
+    }
+  }
+  if (changed) {
+    saveCartToStorage(next);
+  }
 }
 
 /** Sepetteki adetleri ürün IOQ katlarına indirir (çekmece açıldığında eski/uyumsuz sepet için). */

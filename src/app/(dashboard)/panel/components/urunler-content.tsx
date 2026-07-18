@@ -75,9 +75,9 @@ function buildPageUrl(
 function formatPrice(price: string): string {
   const n = parseFloat(price);
   if (Number.isNaN(n)) return price;
-  return new Intl.NumberFormat("tr-TR", {
+  return new Intl.NumberFormat("en-US", {
     style: "currency",
-    currency: "TRY",
+    currency: "USD",
     minimumFractionDigits: 2,
   }).format(n);
 }

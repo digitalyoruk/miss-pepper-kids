@@ -5,10 +5,10 @@ import { OrderConfirmationEmail } from "./OrderConfirmationEmail";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-const ADMIN_EMAIL_PRODUCTION = "elifisegitimi@gmail.com";
-const ADMIN_EMAIL_DEVELOPMENT = "muhammedalidrsn@gmail.com";
+const ADMIN_EMAIL_PRODUCTION = "admin@misspepperkids.com";
+const ADMIN_EMAIL_DEVELOPMENT = "admin@misspepperkids.com";
 
-const ORDER_VIEW_BASE_URL = "https://elifistoc.com.tr";
+const ORDER_VIEW_BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 function getAdminEmail(): string {
   return process.env.NODE_ENV === "production"
@@ -22,7 +22,7 @@ function getViewOrderUrl(referenceNumber: string): string {
 
 function getFromAddress(): string {
   const email = process.env.RESEND_FROM ?? "onboarding@resend.dev";
-  return `Elif İş Eğitimi <${email}>`;
+  return `Miss Pepper Kids <${email}>`;
 }
 
 export type OrderEmailLineItem = {

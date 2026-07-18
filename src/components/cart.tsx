@@ -11,6 +11,7 @@ import {
   setOrderForm,
   clearCart as clearCartStorage,
   reconcileCartWithProducts,
+  pruneMissingCartProducts,
 } from "@/lib/cart";
 import { getProductsByIds } from "@/lib/actions/products";
 import { createOrder } from "@/lib/actions/orders";
@@ -118,6 +119,9 @@ export function CartDrawer() {
     getProductsByIds(ids).then((list) => {
       setProducts(list);
       reconcileCartWithProducts(list);
+      if (list.length < ids.length) {
+        pruneMissingCartProducts(list.map((p) => p.id));
+      }
     });
   }, [cartProductIds]);
 

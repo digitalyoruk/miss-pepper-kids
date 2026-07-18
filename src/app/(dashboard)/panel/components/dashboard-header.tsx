@@ -25,7 +25,6 @@ export function DashboardHeader({ signOut }: DashboardHeaderProps) {
     { href: "/panel/kategoriler", label: "Kategoriler" },
     { href: "/panel/urunler", label: "Ürünler" },
     { href: "/panel/pdf", label: "PDF Katalog" },
-    { href: "/panel/resim-optimizasyonu", label: "Resim Optimizasyonu" },
   ];
 
   return (
@@ -67,12 +66,6 @@ export function DashboardHeader({ signOut }: DashboardHeaderProps) {
               className="mr-2 text-sm text-foreground hover:underline"
             >
               PDF Katalog
-            </Link>
-            <Link
-              href="/panel/resim-optimizasyonu"
-              className="mr-2 text-sm text-foreground hover:underline"
-            >
-              Resim Optimizasyonu
             </Link>
             <Button variant="outline" size="sm" asChild>
               <Link href="/">Mağazaya git</Link>

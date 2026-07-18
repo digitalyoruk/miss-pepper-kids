@@ -1,28 +1,23 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Mail, Phone, Globe, LayoutGrid } from "lucide-react";
+import { Phone, Globe } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 
 const contactItems = [
   {
-    icon: Mail,
-    href: "mailto:elifisegitimi@gmail.com",
-    text: "elifisegitimi@gmail.com",
-  },
-  {
     icon: Phone,
-    href: "tel:+905412136063",
-    text: "+90 541 213 60 63",
+    href: "tel:+905441054777",
+    text: "+90 544 105 47 77",
   },
   {
     icon: FaWhatsapp,
-    href: "https://wa.me/905412136063",
+    href: "https://wa.me/905441054777",
     text: "WhatsApp",
   },
   {
     icon: Globe,
-    href: "https://elifistoc.com.tr/",
-    text: "https://elifistoc.com.tr/",
+    href: "https://miss-pepper-kids.ecatalog.app/",
+    text: "miss-pepper-kids.ecatalog.app",
   },
 ];
 
@@ -37,7 +32,7 @@ export default function Footer() {
           <Link href="/" className="shrink-0">
             <Image
               src="/logo.jpg"
-              alt="Elif İş Eğitimi"
+              alt="Miss Pepper Kids"
               width={120}
               height={120}
               className="h-12 w-auto sm:h-16 object-contain"
@@ -69,7 +64,7 @@ export default function Footer() {
         {/* Bottom section: copyright + attribution */}
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs sm:text-sm text-gray-600 text-center sm:text-left">
-            © {currentYear} ELİF İŞ EĞİTİMİ - Tüm hakları saklıdır.
+            © {currentYear} MISS PEPPER KIDS - Tüm hakları saklıdır.
           </p>
           <a
             href="https://ecatalog.com.tr"

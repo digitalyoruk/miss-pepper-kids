@@ -17,6 +17,10 @@ const nextConfig: NextConfig = {
         protocol: "https",
         hostname: "wsrv.nl",
       },
+      {
+        protocol: "https",
+        hostname: "static.ecatalog.app",
+      },
     ],
   },
 };

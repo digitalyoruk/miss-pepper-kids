@@ -14,11 +14,11 @@
   function formatPriceTRY(price) {
     var n = parseFloat(String(price));
     if (Number.isNaN(n)) return price;
-    var formatted = n.toLocaleString("tr-TR", {
+    var formatted = n.toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
-    return formatted + " TL";
+    return "$" + formatted;
   }
 
   var FONT_REGULAR = "DM Sans";

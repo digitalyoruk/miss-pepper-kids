@@ -468,7 +468,7 @@ export function OrderDetailModal({
                               Adet
                             </th>
                             <th className="px-3 py-2.5 font-medium whitespace-nowrap w-[120px]">
-                              Birim (₺)
+                              Birim ($)
                             </th>
                             <th className="px-3 py-2.5 font-medium text-right whitespace-nowrap">
                               Satır
@@ -661,7 +661,7 @@ export function OrderDetailModal({
                                 className="text-xs text-muted-foreground"
                                 htmlFor={`m-price-${item.id}`}
                               >
-                                Birim fiyat (₺)
+                                Birim fiyat ($)
                               </label>
                               <Input
                                 id={`m-price-${item.id}`}

@@ -38,7 +38,7 @@ function Header({ showPanelBanner = false }: HeaderProps) {
             </Link>
             <div className="flex items-center gap-2 shrink-0">
               <a
-                href="https://wa.me/905412136063"
+                href="https://wa.me/905441054777"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp ile iletişim"
@@ -74,7 +74,7 @@ function Header({ showPanelBanner = false }: HeaderProps) {
             <div className="flex items-center gap-2 shrink-0">
               <SearchBar />
               <a
-                href="https://wa.me/905412136063"
+                href="https://wa.me/905441054777"
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="WhatsApp ile iletişim"

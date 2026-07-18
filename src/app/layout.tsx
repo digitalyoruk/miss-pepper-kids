@@ -15,8 +15,12 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Elif İş Eğitimi",
-  description: "Sektörün en uygun ürünleri",
+  title: "Miss Pepper Kids",
+  description: "Kids Fashion — B2B katalog ve sipariş",
+  icons: {
+    icon: [{ url: "/favicon.png", type: "image/png" }, { url: "/icon.png" }],
+    apple: [{ url: "/apple-icon.png" }],
+  },
 };
 
 export default function RootLayout({

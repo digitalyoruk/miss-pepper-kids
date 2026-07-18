@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-const WHATSAPP_NUMBER = "905412136063"; // 0541 213 60 63 (Turkey)
+const WHATSAPP_NUMBER = "905441054777"; // +90 544 105 47 77
 
 export default function Banner() {
   return (
@@ -24,17 +24,17 @@ export default function Banner() {
           {/* Left: Copy */}
           <div className="space-y-5 text-center lg:text-left">
             <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-1 text-xs font-medium uppercase tracking-wider text-sky-200/90">
-              ELİF İŞ EĞİTİMİ
+              MISS PEPPER KIDS
             </div>
             <div className="space-y-3">
               <p className="text-lg font-medium text-slate-300 sm:text-xl">
-                Minimum sipariş{" "}
+                Kids Fashion —{" "}
                 <span className="inline-flex items-baseline gap-1 rounded-md bg-amber-400/20 px-2 py-0.5 font-bold text-amber-300">
-                  3.000₺
+                  B2B Demo
                 </span>
               </p>
               <p className="max-w-md text-base leading-relaxed text-slate-400 sm:text-lg">
-                20.000₺ ve üzeri EFT-Havalelerde ücretsiz ambar ve kargo avantajı.
+                İstanbul merkezli çocuk giyim koleksiyonu. Wholesale prices in USD.
               </p>
             </div>
           </div>
@@ -62,9 +62,9 @@ export default function Banner() {
               </span>
               <span className="text-left">
                 <span className="block text-sm font-medium text-white/90">
-                  Ahmet Nebi
+                  Miss Pepper Kids
                 </span>
-                <span className="font-bold">0541 213 60 63</span>
+                <span className="font-bold">0544 105 47 77</span>
               </span>
             </Link>
           </div>
